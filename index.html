@@ -73,7 +73,7 @@ main{max-width:1180px;margin:auto;padding:16px;display:grid;gap:20px;grid-templa
 .balls{display:flex;flex-wrap:wrap;gap:6px}
 .b{min-width:34px;height:34px;padding:0 6px;border-radius:17px;display:grid;place-items:center;border:2px solid var(--pen);color:var(--pen);font-weight:700;font-size:14px}
 .b.f{background:var(--pen);color:#fff}.b.s{background:var(--grass);border-color:var(--grass);color:#fff}
-.b.w{background:var(--red);border-color:var(--red);color:#fff}
+.b.x{background:#f5b700;border-color:#f5b700;color:#14213d}.b.w{background:var(--red);border-color:var(--red);color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 label.chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
 label.chk input{width:20px;height:20px}
@@ -132,11 +132,12 @@ const SEG=[
  {k:'1',r:1},{k:'4',r:4},{k:'0',r:0,t:'ডট'},{k:'বোল্ড',w:1},
  {k:'2',r:2},{k:'6',r:6},{k:'1',r:1},{k:'এলবিডব্লিউ',w:1},
  {k:'3',r:3},{k:'4',r:4},{k:'0',r:0,t:'ডট'},{k:'রান আউট',w:1},
- {k:'2',r:2},{k:'6',r:6},{k:'1',r:1},{k:'ক্যাচ আউট',w:1}];
+ {k:'2',r:2},{k:'6',r:6},{k:'1',r:1},{k:'ক্যাচ আউট',w:1},
+ {k:'স্টাম্পিং',w:1},{k:'ওয়াইড',r:1,x:1}];
 const N=SEG.length,A=360/N,$=i=>document.getElementById(i);
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
-const fill=s=>s.w?'#d62839':s.r===6?'#2f7d32':s.r===4?'#1d3fb8':'#ffffff';
-const txt=s=>s.w||s.r>=4?'#fff':'#14213d';
+const fill=s=>s.x?'#f5b700':s.w?'#d62839':s.r===6?'#2f7d32':s.r===4?'#1d3fb8':'#ffffff';
+const txt=s=>s.x?'#14213d':s.w||s.r>=4?'#fff':'#14213d';
 const pt=(a,r)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)];
 let svg='<g filter="url(#sh)"><rect x="-215" y="-215" width="430" height="430" rx="6" fill="#ffffff"/></g>';
 for(let y=-195;y<215;y+=22)svg+=`<line x1="-215" y1="${y}" x2="215" y2="${y}" stroke="#c9dcf2" stroke-width="1.5"/>`;
@@ -148,10 +149,10 @@ SEG.forEach((s,i)=>{const [x,y]=pt(i*A-A/2,198),[qx,qy]=pt(i*A,150);svg+=`<line 
 svg+='</g><circle r="34" fill="#fff" stroke="#14213d" stroke-width="3"/><text font-family="Atma,sans-serif" font-size="26" fill="#14213d" text-anchor="middle" dominant-baseline="central">🏏</text><g id="mark"></g>';
 $('wheel').innerHTML=svg;
 let ORD=[...Array(N).keys()];
-function face(){let f='';ORD.forEach((si,i)=>{const s=SEG[si],a0=i*A-A/2,a1=a0+A,[x0,y0]=pt(a0,198),[x1,y1]=pt(a1,198),[tx,ty]=pt(i*A,s.w?128:150);
+function face(){let f='';ORD.forEach((si,i)=>{const s=SEG[si],a0=i*A-A/2,a1=a0+A,[x0,y0]=pt(a0,198),[x1,y1]=pt(a1,198),L=s.w||s.x,[tx,ty]=pt(i*A,L?128:150);
  f+=`<path d="M0 0L${x0} ${y0}A198 198 0 0 1 ${x1} ${y1}Z" fill="${fill(s)}" stroke="#14213d" stroke-width="2.5"/>`;
- const fs=s.w?(s.k.length>6?15:18):34;
- f+=`<text x="${tx}" y="${ty}" fill="${txt(s)}" font-family="Atma,sans-serif" font-weight="700" font-size="${fs}" text-anchor="middle" dominant-baseline="central" transform="rotate(${i*A} ${tx} ${ty})${s.w?` rotate(-90 ${tx} ${ty})`:''}">${s.w?s.k:bn(s.k)}</text>`});
+ const fs=L?(s.k.length>6?15:18):34;
+ f+=`<text x="${tx}" y="${ty}" fill="${txt(s)}" font-family="Atma,sans-serif" font-weight="700" font-size="${fs}" text-anchor="middle" dominant-baseline="central" transform="rotate(${i*A} ${tx} ${ty})${L?` rotate(-90 ${tx} ${ty})`:''}">${L?s.k:bn(s.k)}</text>`});
  $('face').innerHTML=f}
 function shuffle(){for(let i=N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ORD[i],ORD[j]]=[ORD[j],ORD[i]]}face()}
 shuffle();
@@ -171,8 +172,8 @@ function draw(){
  else st=S.inn===0?`${nm(0)} ব্যাট করছে — ঘোরাও!`:`${nm(1)}-এর লক্ষ্য ${bn(S.sc[0]+1)} রান`;
  $('status').textContent=st;
  const h=S.hist[S.inn].slice(-18);
- $('balls').innerHTML=h.length?h.map(i=>{const s=SEG[i];return`<span class="b ${s.w?'w':s.r===6?'s':s.r===4?'f':''}" title="${s.k}">${s.w?'W':bn(s.r)}</span>`}).join(''):'<span class="meta">এখনো কোনো বল হয়নি</span>';
- $('log').innerHTML=[0,1].flatMap(t=>S.hist[t].map((i,j)=>`<li>${nm(t)}, বল ${ov(j+1)}: ${SEG[i].w?SEG[i].k+' 🔴':bn(SEG[i].r)+' রান'}</li>`)).join('');
+ $('balls').innerHTML=h.length?h.map(i=>{const s=SEG[i];return`<span class="b ${s.x?'x':s.w?'w':s.r===6?'s':s.r===4?'f':''}" title="${s.k}">${s.x?'Wd':s.w?'W':bn(s.r)}</span>`}).join(''):'<span class="meta">এখনো কোনো বল হয়নি</span>';
+ $('log').innerHTML=[0,1].flatMap(t=>{let n=0;return S.hist[t].map(i=>{const g=SEG[i];if(!g.x)n++;return`<li>${nm(t)}, বল ${ov(g.x?n+1:n)}: ${g.x?'ওয়াইড, ১ রান 🟡':g.w?g.k+' 🔴':bn(g.r)+' রান'}</li>`})}).join('');
  if(typeof updShare==='function')updShare();
  $('spin').disabled=busy||S.done;$('spin').textContent=S.done?'ম্যাচ শেষ':'খাতা ঘোরাও 🌀';
  const started=S.hist[0].length>0;
@@ -181,10 +182,10 @@ function draw(){
  $('limnote').textContent=started&&!S.done?`এই ম্যাচ ${bn(S.lim)} উইকেটের। বদলাতে চাইলে "নতুন ম্যাচ" চাপুন।`:`প্রতি দলের ${bn(S.lim)} উইকেট পড়লে ইনিংস শেষ।`;
 
 }
-function apply(i){const s=SEG[i],t=S.inn;S.hist[t].push(i);S.bl[t]++;
+function apply(i){const s=SEG[i],t=S.inn;S.hist[t].push(i);if(!s.x)S.bl[t]++;
  if(s.w)S.wk[t]++;else S.sc[t]+=s.r;
  const r=$('result');r.className='hand'+(s.w?' out':'');
- r.textContent=s.w?`আউট! ${s.k}`:s.r===6?'ছক্কা! ৬ রান':s.r===4?'চার! ৪ রান':s.r?bn(s.r)+' রান':'ডট বল';
+ r.textContent=s.x?'ওয়াইড! ১ রান, বল আবার হবে':s.w?`আউট! ${s.k}`:s.r===6?'ছক্কা! ৬ রান':s.r===4?'চার! ৪ রান':s.r?bn(s.r)+' রান':'ডট বল';
  if(t===0&&S.wk[0]>=S.lim){S.inn=1;r.textContent+=' — ইনিংস শেষ!'}
  else if(t===1&&(S.wk[1]>=S.lim||S.sc[1]>S.sc[0]))S.done=true;
 }
@@ -240,10 +241,12 @@ const LINES={
  'বোল্ড':['বোল্ড! স্টাম্প ছিটকে গেল!','মিডল স্টাম্প উপড়ে গেল, বোল্ড!','ব্যাট আর প্যাডের ফাঁক দিয়ে ঢুকে গেল!'],
  'এলবিডব্লিউ':['এলবিডব্লিউ! আম্পায়ারের আঙুল উঠে গেল।','প্যাডে লেগেছে, সোজা স্টাম্পে যেত, আউট!','রিভিউ নেই, এলবিডব্লিউ!'],
  'রান আউট':['রান আউট! ভুল বোঝাবুঝির দাম দিতে হলো।','সরাসরি থ্রো, স্টাম্প ভেঙে গেল!','এক রান চুরি করতে গিয়ে রান আউট!'],
+ 'স্টাম্পিং':['স্টাম্পড! উইকেটকিপারের বিদ্যুৎগতি!','ক্রিজ ছেড়ে বেরিয়েছিলেন, কিপার বেল ফেলে দিলেন!','চোখের পলকে স্টাম্পিং, আউট!'],
+ 'wd':['ওয়াইড! বোলার লাইন হারালেন।','বল অনেক বাইরে, ওয়াইড। একটা ফ্রি রান!','আম্পায়ার দুই হাত ছড়ালেন, ওয়াইড!'],
  'ক্যাচ আউট':['ক্যাচ! দারুণ এক হাতে ধরা।','আকাশে উঠে গেল বল, নিরাপদে তালুবন্দী!','সীমানায় অসাধারণ ক্যাচ, আউট!']
 };
 let lastLine='';
-function say(s){const arr=LINES[s.w?s.k:s.r];let l;do{l=arr[Math.floor(Math.random()*arr.length)]}while(arr.length>1&&l===lastLine);lastLine=l;$('comm').textContent=l}
+function say(s){const arr=LINES[s.x?'wd':s.w?s.k:s.r];let l;do{l=arr[Math.floor(Math.random()*arr.length)]}while(arr.length>1&&l===lastLine);lastLine=l;$('comm').textContent=l}
 const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cv=$('fx'),cx=cv.getContext('2d');let parts=[],raf=0;
 function confetti(n){if(still())return;cv.width=innerWidth;cv.height=innerHeight;const r=document.querySelector('.wrap').getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2;const C=['#d62839','#1d3fb8','#2f7d32','#f5b700','#ffffff','#ff7a00'];
