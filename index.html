@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>খাতা ক্রিকেট</title>
+<meta name="claude:search" content="A two-player paper cricket game in Bengali: spin a hand-drawn wheel split into runs (1, 2, 4, 6) and dismissals (bowled, LBW, run out, caught); the wheel stays covered while it spins, then the player taps a covered slice to pick it and reveal the result. Choose how many wickets each side gets (1 to 10) and play two innings. Looks like blue-ink pen drawing on lined notebook paper with a live scoreboard and ball-by-ball log. Also known as khata cricket, spinner cricket, pen-spin cricket or wheel cricket.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atma:wght@500;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdfdf8,#10182a);--paper:light-dark(#ffffff,#172238);--line:light-dark(#c9dcf2,#24344f);--ink:light-dark(#14213d,#e8eefb);--pen:light-dark(#1d3fb8,#8fb0ff);--red:light-dark(#d62839,#ff6b78);--grass:#2f7d32;--muted:light-dark(#5b6787,#9aa8c7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.hand{font-family:Atma,"Hind Siliguri",cursive;line-height:1.1;margin:0}
+button,input{font:inherit}
+button{min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:8px 16px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--grass);color:#fff;padding:14px 16px}
+header div{max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+header h1{font-size:clamp(32px,6vw,46px)}
+header p{margin:0;opacity:.9}
+</style>
+<header><div><h1>খাতা ক্রিকেট</h1><p>ছোটবেলার খাতার সেই খেলা — চাকা ঘোরাও, রান তোলো, যত উইকেটে খুশি ম্যাচ।</p></div></header>
+
+<style>
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);background-image:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);border-radius:16px;box-shadow:0 2px 0 var(--line),0 10px 30px rgb(0 0 0/.08);padding:18px;position:relative}
+.wheelbox{display:grid;justify-items:center;gap:14px}
+.wrap{position:relative;width:min(100%,440px);aspect-ratio:1}
+#wheel{width:100%;height:100%;display:block;transition:transform 3.2s cubic-bezier(.12,.7,.15,1)}
+.pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border:16px solid transparent;border-top:30px solid var(--red);border-bottom:0;filter:drop-shadow(0 2px 1px rgb(0 0 0/.25))}
+#result{font-size:clamp(28px,5vw,40px);color:var(--pen);min-height:1.2em;text-align:center}
+#result.out{color:var(--red)}
+#cover{opacity:0;transition:opacity .5s}.shut #cover{opacity:1}
+.wait .wrap{cursor:pointer}.wait #result{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+#reveal{display:none;font-size:20px;padding:10px 32px;background:var(--red);color:#fff;border-color:var(--red);font-family:Atma,sans-serif}
+.wait #reveal{display:block}.wait #spin{display:none}
+#mark path{stroke:#d62839;stroke-width:7;stroke-linecap:round;fill:none}#mark circle{fill:none;stroke:#d62839;stroke-width:5}
+#spin{font-size:20px;padding:10px 40px;background:var(--pen);color:#fff;border-color:var(--pen);font-family:Atma,sans-serif}
+#spin:disabled{opacity:.5;cursor:wait}
+.hint{color:var(--muted);font-size:14px;margin:0;text-align:center}
+</style>
+<main>
+<section class="sheet wheelbox" aria-label="চাকা">
+  <div class="wrap"><svg id="wheel" viewBox="-210 -210 420 420" role="img" aria-label="রান ও আউটের চাকা"></svg></div>
+  <div id="result" class="hand" aria-live="polite">চাকা ঘোরাও!</div>
+  <button id="spin">ঘোরাও 🌀</button>
+  <button id="reveal">চোখ বন্ধ করে বেছে দাও 🎲</button>
+  <p class="hint">ঘোরার সময় চাকা কাগজে ঢাকা থাকবে। থামলে চাকার যেকোনো ঘরে আঙুল দিয়ে চাপ দাও, যে ঘরে চাপবে সেটাই ফল। স্পেসবার বা এন্টার চাপলে এলোমেলো একটা ঘর বাছাই হবে।</p>
+</section>
+
+<style>
+.side{display:grid;gap:16px;align-content:start}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.team{border:2px solid var(--line);border-radius:14px;padding:12px;background:var(--paper)}
+.team.on{border-color:var(--pen);box-shadow:0 0 0 3px color-mix(in srgb,var(--pen) 20%,transparent)}
+.team input{width:100%;border:0;border-bottom:2px dashed var(--line);background:transparent;color:var(--ink);font-family:Atma,sans-serif;font-size:18px;padding:2px 0}
+.big{font-family:Atma,sans-serif;font-size:clamp(34px,6vw,48px);line-height:1;margin-top:6px}
+.big small{font-size:.45em;color:var(--muted)}
+.meta{font-size:14px;color:var(--muted)}
+#status{font-size:20px;margin:0;color:var(--ink)}
+.balls{display:flex;flex-wrap:wrap;gap:6px}
+.b{min-width:34px;height:34px;padding:0 6px;border-radius:17px;display:grid;place-items:center;border:2px solid var(--pen);color:var(--pen);font-weight:700;font-size:14px}
+.b.f{background:var(--pen);color:#fff}.b.s{background:var(--grass);border-color:var(--grass);color:#fff}
+.b.w{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label.chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+label.chk input{width:20px;height:20px}
+h2{font-size:22px}
+#lims{margin-top:8px;min-height:44px;width:100%;max-width:240px;font:600 18px "Hind Siliguri",sans-serif;padding:6px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer}#lims:disabled{opacity:.6;cursor:not-allowed}
+.log{max-height:220px;overflow:auto;font-size:15px;margin:0;padding-left:20px}
+</style>
+<section class="side">
+  <div class="score">
+    <div class="team" id="t0"><input id="n0" value="খেলোয়াড় ১" aria-label="প্রথম খেলোয়াড়ের নাম"><div class="big" id="s0">0<small>/0</small></div><div class="meta" id="m0">প্রথমে ব্যাট</div></div>
+    <div class="team" id="t1"><input id="n1" value="খেলোয়াড় ২" aria-label="দ্বিতীয় খেলোয়াড়ের নাম"><div class="big" id="s1">0<small>/0</small></div><div class="meta" id="m1">পরে ব্যাট</div></div>
+  </div>
+  <div class="sheet">
+    <p id="status" class="hand"></p>
+    <h2 style="margin-top:10px">এই ইনিংসের শেষ বলগুলো</h2>
+    <div class="balls" id="balls" style="margin-top:8px"></div>
+  </div>
+  <div class="sheet"><h2>কয় উইকেটের ম্যাচ?</h2><select id="lims" aria-label="উইকেট সংখ্যা"></select><p class="meta" id="limnote" style="margin:6px 0 0"></p></div>
+  <div class="row">
+    <label class="chk"><input type="checkbox" id="cpu"> দ্বিতীয়জন কম্পিউটার</label>
+    <button id="reset">নতুন ম্যাচ</button>
+  </div>
+  <details class="sheet"><summary class="hand" style="font-size:20px;cursor:pointer;min-height:44px">বল-বাই-বল খাতা</summary><ol class="log" id="log"></ol></details>
+</section>
+</main>
+
+<style>
+footer{max-width:1100px;margin:0 auto;padding:4px 16px 32px;color:var(--muted);font-size:14px}
+</style>
+<footer>নিয়ম: প্রথম জন বাছাই করা উইকেট (যেমন ১০টা) পড়া পর্যন্ত ব্যাট করবে। দ্বিতীয় জন সেই রান টপকালে জিতবে, তার আগে সব উইকেট পড়ে গেলে হারবে, সমান হলে ড্র।</footer>
+
+<script>
+{
+const SEG=[
+ {k:'1',r:1},{k:'4',r:4},{k:'0',r:0,t:'ডট'},{k:'বোল্ড',w:1},
+ {k:'2',r:2},{k:'6',r:6},{k:'1',r:1},{k:'এলবিডব্লিউ',w:1},
+ {k:'3',r:3},{k:'4',r:4},{k:'0',r:0,t:'ডট'},{k:'রান আউট',w:1},
+ {k:'2',r:2},{k:'6',r:6},{k:'1',r:1},{k:'ক্যাচ আউট',w:1}];
+const N=SEG.length,A=360/N,$=i=>document.getElementById(i);
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const fill=s=>s.w?'#d62839':s.r===6?'#2f7d32':s.r===4?'#1d3fb8':'#ffffff';
+const txt=s=>s.w||s.r>=4?'#fff':'#14213d';
+const pt=(a,r)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)];
+let svg='<circle r="205" fill="#14213d"/>';
+SEG.forEach((s,i)=>{const a0=i*A-A/2,a1=a0+A,[x0,y0]=pt(a0,198),[x1,y1]=pt(a1,198),[tx,ty]=pt(i*A,s.w?128:150);
+ svg+=`<path d="M0 0L${x0} ${y0}A198 198 0 0 1 ${x1} ${y1}Z" fill="${fill(s)}" stroke="#14213d" stroke-width="2.5"/>`;
+ const fs=s.w?(s.k.length>6?15:18):34;
+ svg+=`<text x="${tx}" y="${ty}" fill="${txt(s)}" font-family="Atma,sans-serif" font-weight="700" font-size="${fs}" text-anchor="middle" dominant-baseline="central" transform="rotate(${i*A} ${tx} ${ty})${s.w?` rotate(-90 ${tx} ${ty})`:''}">${s.w?s.k:bn(s.k)}</text>`});
+svg+='<g id="cover"><circle r="200" fill="#f7f4e8" stroke="#14213d" stroke-width="3"/>';
+SEG.forEach((s,i)=>{const [x,y]=pt(i*A-A/2,198),[qx,qy]=pt(i*A,150);svg+=`<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="#1d3fb8" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${qx}" y="${qy}" fill="#1d3fb8" font-family="Atma,sans-serif" font-size="30" text-anchor="middle" dominant-baseline="central">?</text>`});
+svg+='</g><circle r="34" fill="#fff" stroke="#14213d" stroke-width="3"/><text font-family="Atma,sans-serif" font-size="26" fill="#14213d" text-anchor="middle" dominant-baseline="central">🏏</text><g id="mark"></g>';
+$('wheel').innerHTML=svg;
+
+let S,rot=0,busy=false;
+const LIMS=[1,2,3,4,5,6,7,8,9,10];
+const fresh=(lim=S?.lim??10)=>({inn:0,sc:[0,0],wk:[0,0],bl:[0,0],hist:[[],[]],done:false,lim});
+function start(d){S=d&&d.sc?d:fresh();S.lim=S.lim||10;if(d&&d.names){$('n0').value=d.names[0];$('n1').value=d.names[1];$('cpu').checked=!!d.cpu}draw();auto()}
+const nm=i=>$('n'+i).value.trim()||('খেলোয়াড় '+bn(i+1));
+const ov=b=>bn(Math.floor(b/6))+'.'+bn(b%6);
+function draw(){
+ for(const i of[0,1]){$('s'+i).innerHTML=bn(S.sc[i])+'<small>/'+bn(S.wk[i])+'</small>';
+  $('m'+i).textContent=(S.bl[i]?ov(S.bl[i])+' ওভার':i?'পরে ব্যাট':'প্রথমে ব্যাট')+(i===1&&S.inn===1&&!S.done?' · দরকার '+bn(Math.max(0,S.sc[0]+1-S.sc[1]))+' রান':'');
+  $('t'+i).classList.toggle('on',!S.done&&S.inn===i)}
+ let st;
+ if(S.done){const a=S.sc[0],b=S.sc[1];st=b>a?`🏆 ${nm(1)} জিতেছে, ${bn(S.lim-S.wk[1])} উইকেট হাতে রেখে!`:a>b?`🏆 ${nm(0)} জিতেছে ${bn(a-b)} রানে!`:'🤝 ম্যাচ ড্র!'}
+ else st=S.inn===0?`${nm(0)} ব্যাট করছে — ঘোরাও!`:`${nm(1)}-এর লক্ষ্য ${bn(S.sc[0]+1)} রান`;
+ $('status').textContent=st;
+ const h=S.hist[S.inn].slice(-18);
+ $('balls').innerHTML=h.length?h.map(i=>{const s=SEG[i];return`<span class="b ${s.w?'w':s.r===6?'s':s.r===4?'f':''}" title="${s.k}">${s.w?'W':bn(s.r)}</span>`}).join(''):'<span class="meta">এখনো কোনো বল হয়নি</span>';
+ $('log').innerHTML=[0,1].flatMap(t=>S.hist[t].map((i,j)=>`<li>${nm(t)}, বল ${ov(j+1)}: ${SEG[i].w?SEG[i].k+' 🔴':bn(SEG[i].r)+' রান'}</li>`)).join('');
+ $('spin').disabled=busy||S.done;$('spin').textContent=S.done?'ম্যাচ শেষ':'ঘোরাও 🌀';
+ const started=S.hist[0].length>0;
+ if(!$('lims').options.length)$('lims').innerHTML=LIMS.map(n=>`<option value="${n}">${bn(n)} উইকেট</option>`).join('');
+ $('lims').value=S.lim;$('lims').disabled=started||busy;
+ $('limnote').textContent=started&&!S.done?`এই ম্যাচ ${bn(S.lim)} উইকেটের। বদলাতে চাইলে "নতুন ম্যাচ" চাপুন।`:`প্রতি দলের ${bn(S.lim)} উইকেট পড়লে ইনিংস শেষ।`;
+
+}
+function apply(i){const s=SEG[i],t=S.inn;S.hist[t].push(i);S.bl[t]++;
+ if(s.w)S.wk[t]++;else S.sc[t]+=s.r;
+ const r=$('result');r.className='hand'+(s.w?' out':'');
+ r.textContent=s.w?`আউট! ${s.k}`:s.r===6?'ছক্কা! ৬ রান':s.r===4?'চার! ৪ রান':s.r?bn(s.r)+' রান':'ডট বল';
+ if(t===0&&S.wk[0]>=S.lim){S.inn=1;r.textContent+=' — ইনিংস শেষ!'}
+ else if(t===1&&(S.wk[1]>=S.lim||S.sc[1]>S.sc[0]))S.done=true;
+}
+const box=document.querySelector('.wheelbox'),wrap=document.querySelector('.wrap');let pend=null;
+function spin(){if(busy||S.done||pend!==null)return;busy=true;draw();
+ $('mark').innerHTML='';box.classList.add('shut');
+ rot+=360*(4+Math.floor(Math.random()*3))+Math.random()*360;
+ $('wheel').style.transform=`rotate(${rot}deg)`;$('result').textContent='ঘুরছে…';$('result').className='hand';
+ const fast=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ setTimeout(()=>{pend=1;box.classList.add('wait');$('result').textContent='চাকার একটা ঘরে চাপ দাও!';
+  if(cpuTurn())setTimeout(()=>pick(),1200)},fast?150:3300)}
+function pick(ang,dist){if(pend===null)return;
+ if(ang===undefined){ang=Math.random()*360;dist=90+Math.random()*90}
+ const local=((ang-rot)%360+360)%360,i=Math.round(local/A)%N;
+ const [x,y]=pt(local,dist);$('mark').innerHTML=`<circle cx="${x}" cy="${y}" r="20"/><path d="M${x-9} ${y-9}L${x+9} ${y+9}M${x+9} ${y-9}L${x-9} ${y+9}"/>`;
+ pend=null;box.classList.remove('shut','wait');apply(i);busy=false;draw();auto()}
+const cpuTurn=()=>$('cpu').checked&&S.inn===1&&!S.done;
+function auto(){if(cpuTurn()&&!busy&&pend===null)setTimeout(spin,1500)}
+const act=()=>pend!==null?pick():spin();
+$('spin').onclick=spin;$('reveal').onclick=()=>pick();
+wrap.addEventListener('pointerdown',e=>{if(pend===null||cpuTurn())return;const r=wrap.getBoundingClientRect(),k=420/r.width;
+ const dx=(e.clientX-r.left-r.width/2)*k,dy=(e.clientY-r.top-r.height/2)*k,d=Math.hypot(dx,dy);
+ if(d<36||d>200)return;pick(Math.atan2(dx,-dy)*180/Math.PI,d)});
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!/INPUT|BUTTON|SUMMARY/.test(e.target.tagName)){e.preventDefault();act()}});
+$('reset').onclick=()=>{if(busy)return;S=fresh();$('result').textContent='নতুন ম্যাচ! চাকা ঘোরাও';$('result').className='hand';draw()};
+$('lims').onchange=e=>{S=fresh(+e.target.value);$('result').textContent=bn(S.lim)+' উইকেটের ম্যাচ! চাকা ঘোরাও';$('result').className='hand';draw()};
+$('n0').oninput=$('n1').oninput=draw;$('cpu').onchange=()=>{draw();auto()};
+window.claude?.hot?.snapshot?.(()=>({...S,names:[$('n0').value,$('n1').value],cpu:$('cpu').checked}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
