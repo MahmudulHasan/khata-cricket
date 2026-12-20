@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>খাতা ক্রিকেট</title>
-<meta name="claude:search" content="A two-player paper cricket game in Bengali: spin the notebook page with a hand-drawn wheel on it split into runs (1, 2, 4, 6) and dismissals (bowled, LBW, run out, caught); the wheel stays covered while it spins, then the player taps a covered slice to pick it and reveal the result. Choose how many wickets each side gets (1 to 10) and play two innings. Looks like blue-ink pen drawing on lined notebook paper with a live scoreboard and ball-by-ball log. Also known as khata cricket, spinner cricket, pen-spin cricket or wheel cricket.">
+<meta name="claude:search" content="A two-player paper cricket game in Bengali: spin the notebook page with a hand-drawn wheel on it split into runs (1, 2, 4, 6) and dismissals (bowled, LBW, run out, caught); the wheel stays covered while it spins, then the player taps a covered slice to pick it and reveal the result. Choose how many wickets each side gets (1 to 10) and play two innings. Looks like blue-ink pen drawing on lined notebook paper with a live scoreboard and ball-by-ball log, sound effects, random Bengali commentary on every ball, confetti for fours and sixes, and a trophy screen for the winner. Also known as khata cricket, spinner cricket, pen-spin cricket or wheel cricket.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atma:wght@500;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -52,6 +52,7 @@ main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:20px;grid-templa
 <section class="sheet wheelbox" aria-label="খাতা">
   <div class="wrap"><svg id="wheel" viewBox="-305 -305 610 610" role="img" aria-label="খাতার পাতায় আঁকা রান ও আউটের গোল ঘর"></svg></div>
   <div id="result" class="hand" aria-live="polite">খাতা ঘোরাও!</div>
+  <p id="comm" aria-live="polite"></p>
   <button id="spin">খাতা ঘোরাও 🌀</button>
   <button id="reveal">চোখ বন্ধ করে বেছে দাও 🎲</button>
   <p class="hint">খাতা ঘোরানোর সময় গোল ঘরগুলো কাগজে ঢাকা থাকবে। খাতা থামলে যেকোনো ঘরে আঙুল রাখো, সেটাই ফল। স্পেসবার বা এন্টার চাপলে এলোমেলো একটা ঘর বাছাই হবে।</p>
@@ -92,6 +93,7 @@ h2{font-size:22px}
   <div class="row">
     <label class="chk"><input type="checkbox" id="cpu"> দ্বিতীয়জন কম্পিউটার</label>
     <button id="reset">নতুন ম্যাচ</button>
+    <button id="mute" aria-pressed="false">🔊 আওয়াজ চালু</button>
   </div>
   <details class="sheet" open><summary class="hand" style="font-size:20px;cursor:pointer;min-height:44px">বল বাই বল</summary><ol class="log" id="log"></ol></details>
 </section>
@@ -100,6 +102,23 @@ h2{font-size:22px}
 <style>
 footer{max-width:1100px;margin:0 auto;padding:4px 16px 32px;color:var(--muted);font-size:14px}
 </style>
+<style>
+#comm{margin:0;min-height:1.6em;text-align:center;font-size:17px;color:var(--muted);font-style:italic}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:20;width:100vw;height:100vh}
+#win{position:fixed;inset:0;z-index:15;display:none;place-items:center;background:rgb(10 18 35/.55);padding:16px}
+#win.on{display:grid;animation:fade .3s}
+#win div{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:24px 28px;text-align:center;max-width:420px;box-shadow:0 20px 60px rgb(0 0 0/.35)}
+#win .cup{font-size:84px;line-height:1;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+#win h2{font-size:clamp(26px,5vw,34px);margin:10px 0 6px}
+#win p{margin:0 0 16px;color:var(--muted)}
+#win button{background:var(--pen);color:#fff;border-color:var(--pen);font-family:Atma,sans-serif;font-size:19px;margin:4px}
+.shake{animation:shake .45s}
+@keyframes pop{0%{transform:scale(.2) rotate(-20deg)}100%{transform:none}}
+@keyframes fade{from{opacity:0}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+</style>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="wint"><div><div class="cup" id="wcup">🏆</div><h2 id="wint" class="hand"></h2><p id="winp"></p><button id="again">আবার খেলি</button><button id="wclose" style="background:var(--paper);color:var(--ink);border-color:var(--ink)">স্কোর দেখি</button></div></div>
 <footer>নিয়ম: প্রথম জন বাছাই করা উইকেট (যেমন ১০টা) পড়া পর্যন্ত ব্যাট করবে। দ্বিতীয় জন সেই রান টপকালে জিতবে, তার আগে সব উইকেট পড়ে গেলে হারবে, সমান হলে ড্র।</footer>
 
 <script>
@@ -160,7 +179,7 @@ function apply(i){const s=SEG[i],t=S.inn;S.hist[t].push(i);S.bl[t]++;
 }
 const box=document.querySelector('.wheelbox'),wrap=document.querySelector('.wrap');let pend=null;
 function spin(){if(busy||S.done||pend!==null)return;busy=true;draw();
- $('mark').innerHTML='';box.classList.add('shut');
+ $('mark').innerHTML='';box.classList.add('shut');snd.spin();$('comm').textContent='';
  rot+=360*(4+Math.floor(Math.random()*3))+Math.random()*360;
  $('wheel').style.transform=`rotate(${rot}deg)`;$('result').textContent='ঘুরছে…';$('result').className='hand';
  const fast=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -170,7 +189,7 @@ function pick(ang,dist){if(pend===null)return;
  if(ang===undefined){ang=Math.random()*360;dist=90+Math.random()*90}
  const local=((ang-rot)%360+360)%360,i=Math.round(local/A)%N;
  const [x,y]=pt(local,dist);$('mark').innerHTML=`<circle cx="${x}" cy="${y}" r="20"/><path d="M${x-9} ${y-9}L${x+9} ${y+9}M${x+9} ${y-9}L${x-9} ${y+9}"/>`;
- pend=null;box.classList.remove('shut','wait');apply(i);busy=false;draw();auto()}
+ pend=null;box.classList.remove('shut','wait');const was=S.inn;apply(i);fx(SEG[i],was);busy=false;draw();if(S.done)setTimeout(win,SEG[i].w?900:1300);auto()}
 const cpuTurn=()=>$('cpu').checked&&S.inn===1&&!S.done;
 function auto(){if(cpuTurn()&&!busy&&pend===null)setTimeout(spin,1500)}
 const act=()=>pend!==null?pick():spin();
@@ -179,9 +198,65 @@ wrap.addEventListener('pointerdown',e=>{if(pend===null||cpuTurn())return;const r
  const dx=(e.clientX-r.left-r.width/2)*k,dy=(e.clientY-r.top-r.height/2)*k,d=Math.hypot(dx,dy);
  if(d<36||d>200)return;pick(Math.atan2(dx,-dy)*180/Math.PI,d)});
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!/INPUT|BUTTON|SUMMARY/.test(e.target.tagName)){e.preventDefault();act()}});
-$('reset').onclick=()=>{if(busy)return;S=fresh();$('result').textContent='নতুন ম্যাচ! খাতা ঘোরাও';$('result').className='hand';draw()};
+$('reset').onclick=()=>{if(busy)return;$('win').classList.remove('on');S=fresh();$('comm').textContent='';$('result').textContent='নতুন ম্যাচ! খাতা ঘোরাও';$('result').className='hand';draw()};
 $('lims').onchange=e=>{S=fresh(+e.target.value);$('result').textContent=bn(S.lim)+' উইকেটের ম্যাচ! খাতা ঘোরাও';$('result').className='hand';draw()};
 $('n0').oninput=$('n1').oninput=draw;$('cpu').onchange=()=>{draw();auto()};
+
+/* ---- sound, commentary, celebration ---- */
+let ac=null,muted=false;try{muted=localStorage.getItem('kc-mute')==='1'}catch(e){}
+const AU=()=>{if(muted)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){return null}return ac};
+function noise(d){const c=ac,b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const n=c.createBufferSource();n.buffer=b;return n}
+function tone(f,t,d,type='sine',v=.25,f2){const c=ac,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)}
+function burst(t,d,freq,q,v,type='bandpass'){const c=ac,n=noise(d),f=c.createBiquadFilter(),g=c.createGain();f.type=type;f.frequency.value=freq;f.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(c.destination);n.start(t);n.stop(t+d)}
+function crowd(t,d,v){const c=ac,n=noise(d),f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.frequency.value=900;f.Q.value=.6;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+.25);g.gain.linearRampToValueAtTime(v*.7,t+d*.6);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(c.destination);n.start(t);n.stop(t+d)}
+const snd={
+ spin(){if(!AU())return;const t=ac.currentTime;let at=0,gap=.035;while(at<3.1){burst(t+at,.03,2400,3,.18);at+=gap;gap*=1.09}burst(t,.5,600,.8,.06)},
+ bat(){if(!AU())return;const t=ac.currentTime;burst(t,.08,2500,1.5,.9,'highpass');tone(180,t,.12,'triangle',.5,60)},
+ dot(){if(!AU())return;tone(520,ac.currentTime,.08,'sine',.12)},
+ run(n){if(!AU())return;const t=ac.currentTime;burst(t,.05,1800,2,.5);for(let k=0;k<n;k++)tone(660+k*110,t+.08+k*.12,.1,'triangle',.15)},
+ four(){if(!AU())return;this.bat();crowd(ac.currentTime+.05,1.3,.35)},
+ six(){if(!AU())return;this.bat();const t=ac.currentTime;crowd(t+.05,2.2,.5);[523,659,784,1047].forEach((f,k)=>tone(f,t+.15+k*.1,.25,'square',.06))},
+ out(){if(!AU())return;const t=ac.currentTime;burst(t,.12,800,1,.8);tone(140,t,.25,'triangle',.5,50);tone(392,t+.25,.35,'sawtooth',.08,330);tone(330,t+.62,.6,'sawtooth',.08,220)},
+ win(){if(!AU())return;const t=ac.currentTime;crowd(t,3,.45);[523,659,784,1047,784,1047].forEach((f,k)=>tone(f,t+k*.14,.3,'square',.07))}
+};
+const LINES={
+ 0:['ডট বল! ব্যাটার একদম দাঁড়িয়ে রইলেন।','দারুণ বল, কোনো রান নেই।','ব্যাটে-বলে হলো না, ডট।','বোলার চাপ বাড়াচ্ছেন!'],
+ 1:['আলতো ঠেলে এক রান।','সিঙ্গেল নিয়ে স্ট্রাইক বদল।','ছোট্ট একটা রান, কম কী!','দৌড়ে এক রান চুরি!'],
+ 2:['জোরে দৌড়, দুই রান!','গ্যাপে পাঠিয়ে দুই রান।','দারুণ দৌড়, দুটো হয়ে গেল।'],
+ 3:['তিন রান! ফিল্ডার হাঁপিয়ে গেলেন।','বাউন্ডারির ঠিক আগে থামল, তিন রান।'],
+ 4:['চার! বল ছুটে গেল সীমানার বাইরে!','কী শট! চোখের পলকে চার।','দর্শকেরা উঠে দাঁড়াল, চার রান!','কভার ড্রাইভ, একদম বইয়ের মতো!'],
+ 6:['ছক্কা! বল মাঠের বাইরে!','বিশাল ছক্কা! বল গেল পাশের বাড়ির ছাদে!','আকাশে উড়ে গেল বল, ছয় রান!','এটা ছক্কা না, এটা রকেট!'],
+ 'বোল্ড':['বোল্ড! স্টাম্প ছিটকে গেল!','মিডল স্টাম্প উপড়ে গেল, বোল্ড!','ব্যাট আর প্যাডের ফাঁক দিয়ে ঢুকে গেল!'],
+ 'এলবিডব্লিউ':['এলবিডব্লিউ! আম্পায়ারের আঙুল উঠে গেল।','প্যাডে লেগেছে, সোজা স্টাম্পে যেত, আউট!','রিভিউ নেই, এলবিডব্লিউ!'],
+ 'রান আউট':['রান আউট! ভুল বোঝাবুঝির দাম দিতে হলো।','সরাসরি থ্রো, স্টাম্প ভেঙে গেল!','এক রান চুরি করতে গিয়ে রান আউট!'],
+ 'ক্যাচ আউট':['ক্যাচ! দারুণ এক হাতে ধরা।','আকাশে উঠে গেল বল, নিরাপদে তালুবন্দী!','সীমানায় অসাধারণ ক্যাচ, আউট!']
+};
+let lastLine='';
+function say(s){const arr=LINES[s.w?s.k:s.r];let l;do{l=arr[Math.floor(Math.random()*arr.length)]}while(arr.length>1&&l===lastLine);lastLine=l;$('comm').textContent=l}
+const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cv=$('fx'),cx=cv.getContext('2d');let parts=[],raf=0;
+function confetti(n){if(still())return;cv.width=innerWidth;cv.height=innerHeight;const r=document.querySelector('.wrap').getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2;const C=['#d62839','#1d3fb8','#2f7d32','#f5b700','#ffffff','#ff7a00'];
+ for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=4+Math.random()*9;parts.push({x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-6,s:5+Math.random()*7,c:C[i%C.length],r:Math.random()*6,vr:(Math.random()-.5)*.4,life:120+Math.random()*60})}
+ if(!raf)raf=requestAnimationFrame(tick)}
+function tick(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.life-->0&&p.y<cv.height+20);for(const p of parts){p.vy+=.25;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()}raf=parts.length?requestAnimationFrame(tick):0;if(!raf)cx.clearRect(0,0,cv.width,cv.height)}
+function buzz(p){try{navigator.vibrate?.(p)}catch(e){}}
+function fx(s,inn){say(s);
+ if(s.w){snd.out();buzz([120,60,220]);if(!still()){box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake')}}
+ else if(s.r===6){snd.six();confetti(140);buzz(60)}
+ else if(s.r===4){snd.four();confetti(50);buzz(40)}
+ else if(s.r)snd.run(s.r);else snd.dot();
+ if(inn===0&&S.inn===1)$('comm').textContent+=` ইনিংস শেষ! ${nm(1)}-এর লক্ষ্য ${bn(S.sc[0]+1)} রান।`}
+function win(){const a=S.sc[0],b=S.sc[1],tie=a===b,w=b>a?1:0;
+ $('wcup').textContent=tie?'🤝':'🏆';
+ $('wint').textContent=tie?'ম্যাচ ড্র!':`${nm(w)} জিতেছে!`;
+ $('winp').textContent=tie?`দুই দলই ${bn(a)} রান করেছে। কী টানটান ম্যাচ!`:w?`${bn(S.lim-S.wk[1])} উইকেট হাতে রেখে লক্ষ্য ছুঁয়ে ফেলেছে।`:`${bn(a-b)} রানে জয়। স্কোর ${bn(a)} বনাম ${bn(b)}/${bn(S.wk[1])}।`;
+ $('win').classList.add('on');snd.win();if(!tie)confetti(260);$('again').focus()}
+$('again').onclick=()=>$('reset').click();
+$('wclose').onclick=()=>$('win').classList.remove('on');
+$('win').onclick=e=>{if(e.target.id==='win')$('win').classList.remove('on')};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('win').classList.remove('on')});
+const setMute=()=>{$('mute').textContent=muted?'🔇 আওয়াজ বন্ধ':'🔊 আওয়াজ চালু';$('mute').setAttribute('aria-pressed',muted)};setMute();
+$('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('kc-mute',muted?'1':'0')}catch(e){}setMute();if(!muted)snd.dot()};
 window.claude?.hot?.snapshot?.(()=>({...S,names:[$('n0').value,$('n1').value],cpu:$('cpu').checked}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
