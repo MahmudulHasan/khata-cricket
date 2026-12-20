@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>খাতা ক্রিকেট</title>
-<meta name="claude:search" content="A two-player paper cricket game in Bengali: spin the notebook page with a hand-drawn wheel on it split into runs (1, 2, 4, 6) and dismissals (bowled, LBW, run out, caught); the wheel stays covered while it spins, then the player taps a covered slice to pick it and reveal the result. Choose how many wickets each side gets (1 to 10) and play two innings. Looks like blue-ink pen drawing on lined notebook paper with a live scoreboard and ball-by-ball log, sound effects, random Bengali commentary on every ball, confetti for fours and sixes, and a trophy screen for the winner. Also known as khata cricket, spinner cricket, pen-spin cricket or wheel cricket.">
+<meta name="claude:search" content="A two-player paper cricket game in Bengali: spin the notebook page with a hand-drawn wheel on it split into runs (1, 2, 4, 6) and dismissals (bowled, LBW, run out, caught); the wheel stays covered while it spins, then the player taps a covered slice to pick it and reveal the result. Choose how many wickets each side gets (1 to 10) and play two innings. Looks like blue-ink pen drawing on lined notebook paper with a live scoreboard and ball-by-ball log, sound effects, random Bengali commentary on every ball, confetti for fours and sixes, a trophy screen for the winner, a mute switch, and buttons to share the score on WhatsApp or Facebook. Also known as khata cricket, spinner cricket, pen-spin cricket or wheel cricket.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atma:wght@500;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -24,9 +24,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pen);outline-of
 header{background:var(--grass);color:#fff;padding:14px 16px}
 header div{max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
 header h1{font-size:clamp(32px,6vw,46px)}
-header p{margin:0;opacity:.9}
+header p{margin:0;opacity:.9;flex:1 1 300px}
+#mute{margin-left:auto;background:#fff;color:#14213d;border-color:#fff;align-self:center;white-space:nowrap}
+#mute[aria-pressed=true]{background:transparent;color:#fff}
 </style>
-<header><div><h1>খাতা ক্রিকেট</h1><p>খাতার পাতায় সেই ছোটবেলার বন্ধুর সাথে ক্রিকেট খেলা। চোখ বন্ধ করো, আঙুল রাখো — চার, ছক্কা, নাকি আউট?</p></div></header>
+<header><div><h1>খাতা ক্রিকেট</h1><p>খাতার পাতায় সেই ছোটবেলার বন্ধুর সাথে ক্রিকেট খেলা। চোখ বন্ধ করো, আঙুল রাখো — চার, ছক্কা, নাকি আউট?</p><button id="mute" aria-pressed="false"></button></div></header>
 
 <style>
 main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
@@ -77,6 +79,7 @@ label.chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer
 label.chk input{width:20px;height:20px}
 h2{font-size:22px}
 #lims{margin-top:8px;min-height:44px;width:100%;max-width:240px;font:600 18px "Hind Siliguri",sans-serif;padding:6px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer}#lims:disabled{opacity:.6;cursor:not-allowed}
+.btn{display:inline-flex;align-items:center;min-height:44px;border-radius:12px;border:2px solid var(--ink);padding:8px 16px;font-weight:600;text-decoration:none;color:#fff}.wa{background:#1f8f4e;border-color:#1f8f4e}.fb{background:#1b5fd1;border-color:#1b5fd1}
 .log{max-height:220px;overflow:auto;font-size:15px;margin:0;padding-left:20px}
 </style>
 <section class="side">
@@ -90,10 +93,12 @@ h2{font-size:22px}
     <div class="balls" id="balls" style="margin-top:8px"></div>
   </div>
   <div class="sheet"><h2>কয় উইকেটের ম্যাচ?</h2><select id="lims" aria-label="উইকেট সংখ্যা"></select><p class="meta" id="limnote" style="margin:6px 0 0"></p></div>
+  <div class="sheet share"><h2>ম্যাচ শেয়ার করো</h2><p class="meta" style="margin:2px 0 10px">স্কোর আর খেলার লিঙ্ক বন্ধুদের পাঠাও</p>
+    <div class="row"><button class="sh" data-k="native">📤 শেয়ার / কপি</button><a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">হোয়াটসঅ্যাপ</a><a class="btn fb" id="fb" href="#" target="_blank" rel="noopener">ফেসবুক</a></div>
+    <p class="meta" id="shmsg" aria-live="polite" style="margin:8px 0 0"></p></div>
   <div class="row">
     <label class="chk"><input type="checkbox" id="cpu"> দ্বিতীয়জন কম্পিউটার</label>
     <button id="reset">নতুন ম্যাচ</button>
-    <button id="mute" aria-pressed="false">🔊 আওয়াজ চালু</button>
   </div>
   <details class="sheet" open><summary class="hand" style="font-size:20px;cursor:pointer;min-height:44px">বল বাই বল</summary><ol class="log" id="log"></ol></details>
 </section>
@@ -118,7 +123,7 @@ footer{max-width:1100px;margin:0 auto;padding:4px 16px 32px;color:var(--muted);f
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 </style>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="win" role="dialog" aria-modal="true" aria-labelledby="wint"><div><div class="cup" id="wcup">🏆</div><h2 id="wint" class="hand"></h2><p id="winp"></p><button id="again">আবার খেলি</button><button id="wclose" style="background:var(--paper);color:var(--ink);border-color:var(--ink)">স্কোর দেখি</button></div></div>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="wint"><div><div class="cup" id="wcup">🏆</div><h2 id="wint" class="hand"></h2><p id="winp"></p><button id="again">আবার খেলি</button><button class="sh" data-k="native" style="background:#1f8f4e;border-color:#1f8f4e">📤 শেয়ার করো</button><button id="wclose" style="background:var(--paper);color:var(--ink);border-color:var(--ink)">স্কোর দেখি</button></div></div>
 <footer>নিয়ম: প্রথম জন বাছাই করা উইকেট (যেমন ১০টা) পড়া পর্যন্ত ব্যাট করবে। দ্বিতীয় জন সেই রান টপকালে জিতবে, তার আগে সব উইকেট পড়ে গেলে হারবে, সমান হলে ড্র।</footer>
 
 <script>
@@ -163,6 +168,7 @@ function draw(){
  const h=S.hist[S.inn].slice(-18);
  $('balls').innerHTML=h.length?h.map(i=>{const s=SEG[i];return`<span class="b ${s.w?'w':s.r===6?'s':s.r===4?'f':''}" title="${s.k}">${s.w?'W':bn(s.r)}</span>`}).join(''):'<span class="meta">এখনো কোনো বল হয়নি</span>';
  $('log').innerHTML=[0,1].flatMap(t=>S.hist[t].map((i,j)=>`<li>${nm(t)}, বল ${ov(j+1)}: ${SEG[i].w?SEG[i].k+' 🔴':bn(SEG[i].r)+' রান'}</li>`)).join('');
+ if(typeof updShare==='function')updShare();
  $('spin').disabled=busy||S.done;$('spin').textContent=S.done?'ম্যাচ শেষ':'খাতা ঘোরাও 🌀';
  const started=S.hist[0].length>0;
  if(!$('lims').options.length)$('lims').innerHTML=LIMS.map(n=>`<option value="${n}">${bn(n)} উইকেট</option>`).join('');
@@ -255,8 +261,23 @@ $('again').onclick=()=>$('reset').click();
 $('wclose').onclick=()=>$('win').classList.remove('on');
 $('win').onclick=e=>{if(e.target.id==='win')$('win').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape')$('win').classList.remove('on')});
-const setMute=()=>{$('mute').textContent=muted?'🔇 আওয়াজ বন্ধ':'🔊 আওয়াজ চালু';$('mute').setAttribute('aria-pressed',muted)};setMute();
+const setMute=()=>{$('mute').textContent=muted?'🔇 আওয়াজ বন্ধ (চালু করুন)':'🔊 আওয়াজ চালু (বন্ধ করুন)';$('mute').title=muted?'আওয়াজ চালু করুন':'আওয়াজ বন্ধ করুন';$('mute').setAttribute('aria-pressed',muted)};setMute();
 $('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('kc-mute',muted?'1':'0')}catch(e){}setMute();if(!muted)snd.dot()};
+
+/* ---- share ---- */
+const LINK='https://mahmudulhasan.github.io/khata-cricket/';
+function shareText(){const a=S.sc[0],b=S.sc[1],l0=`${nm(0)} ${bn(a)}/${bn(S.wk[0])}`,l1=`${nm(1)} ${bn(b)}/${bn(S.wk[1])}`;let r;
+ if(S.done)r=a===b?'ম্যাচ ড্র! 🤝':b>a?`🏆 ${nm(1)} জিতেছে, ${bn(S.lim-S.wk[1])} উইকেট হাতে রেখে!`:`🏆 ${nm(0)} জিতেছে ${bn(a-b)} রানে!`;
+ else if(!S.hist[0].length)r='চলো, খাতা ক্রিকেট খেলি!';
+ else r=S.inn===0?`${nm(0)} এখন ব্যাট করছে।`:`${nm(1)}-এর দরকার আরও ${bn(Math.max(0,a+1-b))} রান!`;
+ return `🏏 খাতা ক্রিকেট (${bn(S.lim)} উইকেটের ম্যাচ)\n${l0}\n${l1}\n${r}\n\nখাতার পাতায় ছোটবেলার ক্রিকেট, তুমিও খেলো:\n${LINK}`}
+function updShare(){const t=shareText();$('wa').href='https://wa.me/?text='+encodeURIComponent(t);$('fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(LINK)+'&quote='+encodeURIComponent(t)}
+async function doShare(){const t=shareText(),m=$('shmsg');
+ try{if(navigator.share){await navigator.share({title:'খাতা ক্রিকেট',text:t});m.textContent='শেয়ার হয়েছে!';return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(t);m.textContent='স্কোর কপি হয়েছে! যেকোনো জায়গায় পেস্ট করে পাঠাও।';return}catch(e){}
+ m.textContent='কপি করা গেল না। হোয়াটসঅ্যাপ বা ফেসবুক বোতাম ব্যবহার করো।'}
+document.querySelectorAll('.sh').forEach(b=>b.onclick=doShare);
+$('wa').addEventListener('click',updShare);$('fb').addEventListener('click',updShare);
 window.claude?.hot?.snapshot?.(()=>({...S,names:[$('n0').value,$('n1').value],cpu:$('cpu').checked}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
