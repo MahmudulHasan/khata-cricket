@@ -1,0 +1,136 @@
+// Online rooms for Khata Cricket. State lives in Redis (Upstash REST), one JSON document per room.
+import { randomBytes, randomInt } from 'node:crypto';
+
+const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const TTL = 6 * 3600;      // a room is forgotten six hours after its last move
+const SEEN = 20;           // seconds before a silent player counts as offline
+
+// Same order as SEG in index.html: r = runs, w = wicket, x = wide
+export const SEG = [
+  { r: 1 }, { r: 4 }, { r: 0 }, { w: 1 }, { r: 2 }, { r: 6 }, { r: 1 }, { w: 1 }, { r: 3 },
+  { r: 4 }, { r: 0 }, { w: 1 }, { r: 2 }, { r: 6 }, { r: 1 }, { w: 1 }, { w: 1 }, { r: 1, x: 1 }];
+
+// Save only if nobody else moved in between
+const CAS = `local c=redis.call('GET',KEYS[1]) if not c then return 0 end if cjson.decode(c).v~=tonumber(ARGV[1]) then return -1 end redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) return 1`;
+
+async function redis(...cmds) {
+  const r = await fetch(`${URL_}/pipeline`, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}` }, body: JSON.stringify(cmds) });
+  if (!r.ok) throw new Error('redis ' + r.status);
+  return (await r.json()).map(x => { if (x.error) throw new Error(x.error); return x.result; });
+}
+class Oops extends Error { constructor(code, status = 400) { super(code); this.code = code; this.status = status; } }
+
+const key = c => `kc:room:${c}`, seen = (c, t) => `kc:seen:${c}:${t.slice(0, 12)}`;
+const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
+const token = () => randomBytes(16).toString('hex');
+const match = () => ({ inn: 0, sc: [0, 0], wk: [0, 0], bl: [0, 0], hist: [[], []], done: false, phase: 'idle', ord: null, last: null });
+
+// What a player may see: never the tokens, and never the slices while they are covered
+function view(s, me) {
+  const { tok, ord, ...open } = s;
+  return { ...open, me, full: !!tok[1], ord: s.phase === 'spun' ? null : ord };
+}
+function shuffled() {
+  const a = SEG.map((_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function play(s, me, b) {
+  if (b.a === 'leave') { s.gone = true; return true; }
+  if (s.gone) throw new Oops('gone', 410);
+  if (b.a === 'rematch') {
+    if (!s.done) return false;
+    Object.assign(s, match(), { game: s.game + 1, names: [s.names[1], s.names[0]], tok: [s.tok[1], s.tok[0]] });
+    return true;
+  }
+  if (!s.tok[1]) throw new Oops('alone', 409);
+  if (s.done || me !== s.inn) throw new Oops('turn', 409);
+  if (b.a === 'spin') {
+    if (s.phase !== 'idle') return false;
+    s.ord = shuffled(); s.phase = 'spun';
+    return true;
+  }
+  if (b.a === 'pick') {
+    if (s.phase !== 'spun') return false;
+    const ang = Number(b.ang), dist = Number(b.dist);
+    if (!Number.isFinite(ang) || !Number.isFinite(dist)) throw new Oops('bad');
+    const at = ((ang % 360) + 360) % 360, n = SEG.length, i = s.ord[Math.round(at / (360 / n)) % n], g = SEG[i], t = s.inn;
+    s.hist[t].push(i);
+    if (!g.x) s.bl[t]++;
+    if (g.w) s.wk[t]++; else s.sc[t] += g.r;
+    s.last = { i, by: t, ang: at, dist: Math.max(40, Math.min(190, dist)) };
+    s.phase = 'idle';
+    if (t === 0 && s.wk[0] >= s.lim) s.inn = 1;
+    else if (t === 1 && (s.wk[1] >= s.lim || s.sc[1] > s.sc[0])) s.done = true;
+    return true;
+  }
+  throw new Oops('bad');
+}
+
+async function act(b, ip) {
+  if (b.a === 'create') {
+    const [n] = await redis(['INCR', `kc:rl:${ip}`], ['EXPIRE', `kc:rl:${ip}`, 60]);
+    if (n > 8) throw new Oops('slow', 429);
+    const s = { v: 1, game: 1, lim: Math.max(1, Math.min(10, Math.round(Number(b.lim)) || 3)), names: [clean(b.name) || 'খেলোয়াড় ১', ''], tok: [token(), ''], ...match() };
+    for (let k = 0; k < 6; k++) {
+      s.code = String(randomInt(10000, 100000));
+      const [ok] = await redis(['SET', key(s.code), JSON.stringify(s), 'NX', 'EX', TTL]);
+      if (ok) return { tok: s.tok[0], room: view(s, 0) };
+    }
+    throw new Oops('busy', 503);
+  }
+  const code = String(b.c ?? '');
+  if (!/^\d{5}$/.test(code)) throw new Oops('none', 404);
+  for (let k = 0; k < 4; k++) {
+    const [raw] = await redis(['GET', key(code)]);
+    if (!raw) throw new Oops('none', 404);
+    const s = JSON.parse(raw), from = s.v;
+    let tok = String(b.t ?? ''), me = tok ? s.tok.indexOf(tok) : -1;
+    if (b.a === 'join') {
+      if (me < 0) {
+        if (tok) throw new Oops('none', 404);
+        if (s.gone) throw new Oops('gone', 410);
+        if (s.tok[1]) throw new Oops('full', 409);
+        tok = s.tok[1] = token(); me = 1; s.names[1] = clean(b.name) || 'খেলোয়াড় ২';
+      } else return { tok, room: view(s, me) };
+    } else {
+      if (me < 0) throw new Oops('none', 404);
+      if (!play(s, me, b)) return { room: view(s, s.tok.indexOf(tok)) };
+    }
+    s.v++;
+    const [ok] = await redis(['EVAL', CAS, 1, key(code), from, JSON.stringify(s), TTL]);
+    if (ok === 1) return { tok, room: view(s, s.tok.indexOf(tok)) };
+  }
+  throw new Oops('busy', 503);
+}
+
+async function look(q) {
+  const code = String(q.c ?? ''), tok = String(q.t ?? '');
+  if (!/^\d{5}$/.test(code) || !/^[0-9a-f]{32}$/.test(tok)) throw new Oops('none', 404);
+  const [raw] = await redis(['GET', key(code)], ...(q.p ? [['SET', seen(code, tok), 1, 'EX', SEEN]] : []));
+  if (!raw) throw new Oops('none', 404);
+  const s = JSON.parse(raw), me = s.tok.indexOf(tok);
+  if (me < 0) throw new Oops('none', 404);
+  const out = {};
+  if (q.p && s.tok[1 - me]) out.on = !!(await redis(['EXISTS', seen(code, s.tok[1 - me])]))[0];
+  if (Number(q.v) !== s.v) out.room = view(s, me);
+  return out;
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    if (req.method === 'GET') {
+      if (req.query.ping) return res.status(200).json({ ok: !!(URL_ && TOKEN) });
+      return res.status(200).json(await look(req.query));
+    }
+    if (req.method !== 'POST') return res.status(405).json({ err: 'bad' });
+    const b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+    return res.status(200).json(await act(b, String(req.headers['x-forwarded-for'] || 'x').split(',')[0].trim()));
+  } catch (e) {
+    if (e instanceof Oops) return res.status(e.status).json({ err: e.code });
+    console.error(e);
+    return res.status(500).json({ err: 'server' });
+  }
+}
