@@ -24,7 +24,8 @@ class Oops extends Error { constructor(code, status = 400) { super(code); this.c
 const key = c => `kc:room:${c}`, seen = (c, t) => `kc:seen:${c}:${t.slice(0, 12)}`;
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
 const token = () => randomBytes(16).toString('hex');
-const match = () => ({ inn: 0, sc: [0, 0], wk: [0, 0], bl: [0, 0], hist: [[], []], done: false, phase: 'idle', ord: null, last: null });
+// by = who calls the coin, win = who won it; whoever bats first ends up as player 0
+const match = by => ({ inn: 0, sc: [0, 0], wk: [0, 0], bl: [0, 0], hist: [[], []], done: false, phase: 'toss', toss: { by, call: null, coin: null, win: null }, ord: null, last: null });
 
 // What a player may see: never the tokens, and never the slices while they are covered
 function view(s, me) {
@@ -41,11 +42,29 @@ function play(s, me, b) {
   if (s.gone) throw new Oops('gone', 410);
   if (b.a === 'rematch') {
     if (!s.done) return false;
-    Object.assign(s, match(), { game: s.game + 1, names: [s.names[1], s.names[0]], tok: [s.tok[1], s.tok[0]] });
+    Object.assign(s, match(s.game % 2), { game: s.game + 1 });
     return true;
   }
   if (!s.tok[1]) throw new Oops('alone', 409);
-  if (s.done || me !== s.inn) throw new Oops('turn', 409);
+  if (b.a === 'call') {
+    const t = s.toss;
+    if (s.phase !== 'toss' || t.coin) return false;
+    if (me !== t.by) throw new Oops('turn', 409);
+    if (b.side !== 'head' && b.side !== 'tail') throw new Oops('bad');
+    t.call = b.side; t.coin = randomInt(2) ? 'head' : 'tail';
+    t.win = t.coin === t.call ? me : 1 - me;
+    return true;
+  }
+  if (b.a === 'choose') {
+    const t = s.toss;
+    if (s.phase !== 'toss' || !t.coin) return false;
+    if (me !== t.win) throw new Oops('turn', 409);
+    t.bat = !!b.bat; t.name = s.names[me];
+    if ((t.bat ? me : 1 - me) === 1) { s.names.reverse(); s.tok.reverse(); t.win = 1 - t.win; t.by = 1 - t.by; }
+    s.phase = 'idle';
+    return true;
+  }
+  if (s.phase === 'toss' || s.done || me !== s.inn) throw new Oops('turn', 409);
   if (b.a === 'spin') {
     if (s.phase !== 'idle') return false;
     s.ord = shuffled(); s.phase = 'spun';
@@ -72,7 +91,7 @@ async function act(b, ip) {
   if (b.a === 'create') {
     const [n] = await redis(['INCR', `kc:rl:${ip}`], ['EXPIRE', `kc:rl:${ip}`, 60]);
     if (n > 8) throw new Oops('slow', 429);
-    const s = { v: 1, game: 1, lim: Math.max(1, Math.min(10, Math.round(Number(b.lim)) || 3)), names: [clean(b.name) || 'খেলোয়াড় ১', ''], tok: [token(), ''], ...match() };
+    const s = { v: 1, game: 1, lim: Math.max(1, Math.min(10, Math.round(Number(b.lim)) || 3)), names: [clean(b.name) || 'খেলোয়াড় ১', ''], tok: [token(), ''], ...match(1) };
     for (let k = 0; k < 6; k++) {
       s.code = String(randomInt(10000, 100000));
       const [ok] = await redis(['SET', key(s.code), JSON.stringify(s), 'NX', 'EX', TTL]);
@@ -107,6 +126,14 @@ async function act(b, ip) {
 
 async function look(q) {
   const code = String(q.c ?? ''), tok = String(q.t ?? '');
+  if (q.who && /^\d{5}$/.test(code)) { // who sent this invitation?
+    const [r] = await redis(['GET', key(code)]);
+    if (!r) throw new Oops('none', 404);
+    const s = JSON.parse(r);
+    if (s.gone) throw new Oops('gone', 410);
+    if (s.tok[1]) throw new Oops('full', 409);
+    return { host: s.names[0], lim: s.lim };
+  }
   if (!/^\d{5}$/.test(code) || !/^[0-9a-f]{32}$/.test(tok)) throw new Oops('none', 404);
   const [raw] = await redis(['GET', key(code)], ...(q.p ? [['SET', seen(code, tok), 1, 'EX', SEEN]] : []));
   if (!raw) throw new Oops('none', 404);

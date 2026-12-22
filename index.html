@@ -57,8 +57,8 @@ select{background:var(--paper)}
       <label id="netopt" hidden><input type="radio" name="opp" id="net"><span>🌐 অনলাইন</span></label>
     </div>
     <div class="two" id="names">
-      <label class="f"><span id="n0l">প্রথম ব্যাট</span><input type="text" id="n0" maxlength="16" placeholder="খেলোয়াড় ১" autocomplete="off"></label>
-      <label class="f" id="n1f"><span>পরে ব্যাট</span><input type="text" id="n1" maxlength="16" placeholder="খেলোয়াড় ২" autocomplete="off"></label>
+      <label class="f"><span id="n0l">খেলোয়াড় ১</span><input type="text" id="n0" maxlength="16" placeholder="নাম লেখো" autocomplete="off"></label>
+      <label class="f" id="n1f"><span>খেলোয়াড় ২</span><input type="text" id="n1" maxlength="16" placeholder="নাম লেখো" autocomplete="off"></label>
     </div>
     <label class="f" id="limf"><span>কয় উইকেটের ম্যাচ?</span><select id="lims"></select></label>
     <button class="go" id="begin">খেলা শুরু</button>
@@ -136,6 +136,9 @@ dialog::backdrop{background:rgb(8 25 10/.65)}dialog h2{font-size:28px}dialog p{m
 #code{font:700 52px/1.1 Atma,sans-serif;letter-spacing:.12em;color:light-dark(#1d3fb8,#9db4ff)}#jcode{text-align:center;font:700 30px/1 Atma,sans-serif;letter-spacing:.2em}dialog a.go{max-width:340px}
 #live{color:#fff;font-size:14px;font-weight:600;text-align:center}
 dialog .plain{width:100%;max-width:340px}
+#toss{perspective:700px}#coin{width:120px;height:120px;margin:0 auto 16px;position:relative;transform-style:preserve-3d;transition:transform 1.5s cubic-bezier(.2,.7,.3,1)}
+#coin span{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:#ffd43b;border:7px double #b98a00;color:#7a5a00;font:700 32px/1 Atma,sans-serif;backface-visibility:hidden;-webkit-backface-visibility:hidden}#coin span+span{transform:rotateX(180deg);background:#e9edf5;border-color:#8894ad;color:#4a5672}
+#toss p{min-height:1.5em;margin-bottom:14px}#tb{min-height:60px}#tb .go{padding:8px 6px;font-size:20px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:20;width:100%;height:100%}
 </style>
 <section id="end" hidden>
@@ -146,8 +149,9 @@ dialog .plain{width:100%;max-width:340px}
   <div class="card share"><h2>স্কোর পাঠাও বন্ধুকে</h2><button id="copy">শেয়ার করো</button><div class="two"><a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">হোয়াটসঅ্যাপ</a><a class="btn fb" id="fb" href="#" target="_blank" rel="noopener">ফেসবুক</a></div><p id="shmsg" aria-live="polite"></p></div>
   <button class="plain" id="other">নাম বা উইকেট বদলাও</button>
 </section>
-<dialog id="lobby" aria-labelledby="lh"><h2 id="lh">বন্ধুকে ডাকো</h2><p>লিঙ্কটা পাঠাও। বন্ধু খুললেই খেলা শুরু!</p><div><b id="code" aria-label="রুমের কোড"></b><a class="btn go" id="inv" href="#" target="_blank" rel="noopener">হোয়াটসঅ্যাপে পাঠাও</a><button class="plain" id="cplink">লিঙ্ক কপি করো</button><span id="lmsg" aria-live="polite">বন্ধুর অপেক্ষায়…</span><button class="link" id="lcancel">বাতিল</button></div></dialog>
-<dialog id="join" aria-labelledby="jh"><h2 id="jh">রুমে যোগ দাও</h2><form id="jform" style="gap:14px;margin-top:14px"><label class="f"><span>বন্ধুর দেওয়া ৫ সংখ্যার কোড</span><input type="text" id="jcode" inputmode="numeric" maxlength="5" autocomplete="off" required></label><label class="f"><span>তোমার নাম</span><input type="text" id="jname" maxlength="16" placeholder="খেলোয়াড় ২" autocomplete="off"></label><p id="jerr" role="alert" style="margin:0;color:light-dark(#b01226,#ff8d99);font-weight:600"></p><button class="go" id="jgo">খেলায় ঢুকি</button><button type="button" class="link" id="jno">এখন না</button></form></dialog>
+<dialog id="lobby" aria-labelledby="lh"><h2 id="lh">বন্ধুকে ডাকো</h2><p>লিঙ্কটা পাঠাও। বন্ধু নাম লিখে ঢুকলেই টস!</p><div><b id="code" aria-label="রুমের কোড"></b><a class="btn go" id="inv" href="#" target="_blank" rel="noopener">হোয়াটসঅ্যাপে পাঠাও</a><button class="plain" id="cplink">লিঙ্ক কপি করো</button><span id="lmsg" aria-live="polite">বন্ধুর অপেক্ষায়…</span><button class="link" id="lcancel">বাতিল</button></div></dialog>
+<dialog id="join" aria-labelledby="jh"><h2 id="jh">রুমে যোগ দাও</h2><form id="jform" style="gap:14px;margin-top:14px"><p id="jp" style="margin:0"></p><label class="f" id="jcf"><span>বন্ধুর দেওয়া ৫ সংখ্যার কোড</span><input type="text" id="jcode" inputmode="numeric" maxlength="5" autocomplete="off" required></label><label class="f"><span>তোমার নাম</span><input type="text" id="jname" maxlength="16" placeholder="এখানে নাম লেখো" autocomplete="off" required></label><p id="jerr" role="alert" style="margin:0;color:light-dark(#b01226,#ff8d99);font-weight:600"></p><button class="go" id="jgo">খেলায় ঢুকি</button><button type="button" class="link" id="jno">এখন না</button></form></dialog>
+<dialog id="toss" aria-labelledby="th"><div id="coin" aria-hidden="true"><span>হেড</span><span>টেল</span></div><h2 id="th" aria-live="polite"></h2><p id="tp"></p><div class="two" id="tb"><button class="go" id="t0"></button><button class="go" id="t1"></button></div><button class="link" id="tx">বের হয়ে যাও</button></dialog>
 <dialog id="quit" aria-labelledby="qh"><h2 id="qh">ম্যাচ ছেড়ে দেবে?</h2><p id="qp"></p><div><button class="go" id="stay">না, খেলা চলুক</button><button class="plain" id="leave">হ্যাঁ, নতুন ম্যাচ</button></div></dialog>
 <dialog id="brk" aria-labelledby="bh"><h2 id="bh"></h2><p id="bp"></p><div><button class="go" id="bgo"></button></div></dialog>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -191,23 +195,38 @@ const store=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fresh=lim=>({inn:0,sc:[0,0],wk:[0,0],bl:[0,0],hist:[[],[]],done:false,lim});
-const nm=i=>O?O.names[i]||'বন্ধু':i&&$('cpu').checked?'কম্পিউটার':$('n'+i).value.trim()||'খেলোয়াড় '+bn(i+1);
+const nm=i=>O?O.names[i]||'বন্ধু':pn(S&&S.flip?1-i:i);
+const pn=i=>i&&$('cpu').checked?'কম্পিউটার':$('n'+i).value.trim()||'খেলোয়াড় '+bn(i+1);
 const ov=b=>bn(Math.floor(b/6))+'.'+bn(b%6);
 const pack=()=>({...S,names:[$('n0').value,$('n1').value],cpu:$('cpu').checked,at:Date.now()});
 const begun=s=>!!(s&&s.sc&&s.hist&&s.hist[0].length&&!s.done);
 const show=v=>{for(const k of['start','play','end'])$(k).hidden=k!==v;scrollTo(0,0)};
-const cpuTurn=()=>!O&&$('cpu').checked&&S.inn===1&&!S.done;
+const cpuAt=t=>!O&&$('cpu').checked&&(S.flip?1-t:t)===1;
+const cpuTurn=()=>cpuAt(S.inn)&&!S.done;
 const away=()=>cpuTurn()||!!O&&S.inn!==O.me; // someone else is batting
 // a timer that dies with its match
 const later=(f,ms)=>{const r=run;setTimeout(()=>{if(r===run)f()},ms)};
 
-function opp(){const c=$('cpu').checked,o=$('net').checked;$('n1f').hidden=$('havecode').hidden=!o;$('n1f').hidden=o;$('names').classList.toggle('one',o);$('n0l').textContent=o?'তোমার নাম':'প্রথম ব্যাট';$('begin').textContent=o?'রুম বানাও':'খেলা শুরু';$('err').hidden=true;$('n1').disabled=c;$('n1').value=c?'':$('n1').value;$('n1').placeholder=c?'কম্পিউটার':'খেলোয়াড় ২'}
+function opp(){const c=$('cpu').checked,o=$('net').checked;$('n1f').hidden=$('havecode').hidden=!o;$('n1f').hidden=o;$('names').classList.toggle('one',o);$('n0l').textContent=o?'তোমার নাম':'খেলোয়াড় ১';$('begin').textContent=o?'রুম বানাও':'খেলা শুরু';$('err').hidden=true;$('n1').disabled=c;$('n1').value=c?'':$('n1').value;$('n1').placeholder=c?'কম্পিউটার':'নাম লেখো'}
 function use(d){if(d.names){$('n0').value=d.names[0]||'';$('n1').value=d.names[1]||''}$('cpu').checked=!!d.cpu;$('opp0').checked=!d.cpu;if(d.lim)$('lims').value=d.lim;opp()}
 function reset(){run++;busy=pend=false;box.classList.remove('shut','wait');$('mark').innerHTML='';$('comm').textContent=''}
-function begin(){reset();S=fresh(+$('lims').value);store('kc-set',{names:[$('n0').value,$('n1').value],cpu:$('cpu').checked,lim:S.lim});store(KEY,null);say0();show('play');draw()}
+function begin(){reset();S=fresh(+$('lims').value);store('kc-set',{names:[$('n0').value,$('n1').value],cpu:$('cpu').checked,lim:S.lim});store(KEY,null);$('result').textContent='টস!';show('play');draw();toss()}
 function resume(d){reset();use(d);S={...fresh(d.lim||10),...d};S.lim=S.lim||10;if(S.done){finish(true);return}say0();show('play');draw();auto()}
 const say0=()=>{$('result').textContent=S.hist[S.inn].length?'আগের জায়গা থেকেই চলো!':`${nm(S.inn)}, শুরু করো!`};
-function home(){reset();O=null;show('start');const d=load(KEY);$('cont').hidden=!begun(d);if(begun(d))$('cont').textContent=`আগের ম্যাচ চালিয়ে যাও (${bn(d.sc[d.inn])}/${bn(d.wk[d.inn])})`}
+function home(){reset();if($('toss').open)$('toss').close();O=null;show('start');const d=load(KEY);$('cont').hidden=!begun(d);if(begun(d))$('cont').textContent=`আগের ম্যাচ চালিয়ে যাও (${bn(d.sc[d.inn])}/${bn(d.wk[d.inn])})`}
+
+/* ---- toss ---- */
+const SIDE={head:'হেড',tail:'টেল'};let turnX=0;
+const flipCoin=async c=>{turnX+=360*4+((c==='tail'?180:0)-turnX%360+360)%360;$('coin').style.transform=`rotateX(${turnX}deg)`;if(AU())for(let k=0;k<9;k++)tone(1500+k*60,ac.currentTime+k*.15,.05,'triangle',.08);await new Promise(r=>setTimeout(r,still()?200:1600));if(AU())tone(1900,ac.currentTime,.35,'triangle',.15)};
+function tossSay(h,p,b){$('th').textContent=h;$('tp').textContent=p||'';$('tb').hidden=!b;if(b)b.forEach(([l,f],i)=>{$('t'+i).textContent=l;$('t'+i).onclick=f});if(!$('toss').open)$('toss').showModal()}
+const tossAsk=(h,p,a,b)=>new Promise(r=>tossSay(h,p,[[a[0],()=>r(a[1])],[b[0],()=>r(b[1])]]));
+async function toss(){const r=run,cpu=$('cpu').checked,by=cpu?0:1,nap=ms=>new Promise(z=>setTimeout(z,ms));
+ const call=await tossAsk('হেড না টেল?',cpu?'তুমি কল দাও':`${pn(by)} কল দেবে`,['হেড','head'],['টেল','tail']);if(r!==run)return;
+ const coin=Math.random()<.5?'head':'tail',w=coin===call?by:1-by;tossSay('ঘুরছে…',`কল: ${SIDE[call]}`);await flipCoin(coin);if(r!==run)return;
+ let bat;if(cpu&&w===1){bat=Math.random()<.5;tossSay(`${SIDE[coin]}! কম্পিউটার জিতেছে`,`আগে ${bat?'ব্যাট':'বল'} করবে`);await nap(1900)}
+ else bat=await tossAsk(`${SIDE[coin]}! ${pn(w)} টস জিতেছে`,'আগে কী করবে?',['ব্যাট 🏏',true],['বল 🎯',false]);
+ if(r!==run)return;S.flip=(bat?w:1-w)===1;$('toss').close();say0();draw();auto()}
+$('toss').addEventListener('cancel',e=>e.preventDefault());
 
 function draw(){const t=S.inn,left=S.sc[0]+1-S.sc[1];
  $('bat').textContent=nm(t);$('runs').innerHTML=bn(S.sc[t])+'<small>/'+bn(S.wk[t])+'</small>';
@@ -245,8 +264,8 @@ function pick(ang,dist){if(!pend)return;
  else{store(KEY,pack());auto()}}
 function auto(){if(cpuTurn()&&!busy&&!pend)later(spin,1300)}
 function brk(){busy=false;S.inn=1;$('bh').textContent=`লক্ষ্য ${bn(S.sc[0]+1)} রান`;
- $('bp').textContent=`${nm(0)} করেছে ${bn(S.sc[0])} রান।`+($('cpu').checked?'':` এবার ব্যাট করবে ${nm(1)}, ফোনটা হাতবদল করো!`);
- $('bgo').textContent=$('cpu').checked?'কম্পিউটারের পালা':`${nm(1)} তৈরি!`;$('brk').showModal()}
+ const c=$('cpu').checked;$('bp').textContent=`${nm(0)} করেছে ${bn(S.sc[0])} রান।`+(c?cpuAt(1)?'':' এবার তোমার ব্যাট!':` এবার ব্যাট করবে ${nm(1)}, ফোনটা হাতবদল করো!`);
+ $('bgo').textContent=cpuAt(1)?'কম্পিউটারের পালা':c?'আমি তৈরি!':`${nm(1)} তৈরি!`;$('brk').showModal()}
 $('brk').addEventListener('close',()=>{$('mark').innerHTML='';$('comm').textContent='';say0();draw();auto()});
 $('bgo').onclick=()=>$('brk').close();
 
@@ -313,6 +332,7 @@ wrap.addEventListener('pointerdown',e=>{if(away()||Date.now()<lock)return;if(!pe
  if(d<36||d>205)return;pick(Math.atan2(dx,-dy)*180/Math.PI,d)});
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!$('play').hidden&&!document.querySelector('dialog[open]')&&!/INPUT|BUTTON|SUMMARY|SELECT|^A$/.test(e.target.tagName)){e.preventDefault();if(away()||Date.now()<lock)return;pend?pick():spin()}});
 $('reset').onclick=()=>{$('qp').textContent=O?'বন্ধুর খেলাও এখানেই শেষ হয়ে যাবে।':'এই ম্যাচের স্কোর মুছে যাবে।';if(O&&!S.done)$('quit').showModal();else if(S.hist[0].length&&!S.done)$('quit').showModal();else home()};
+$('tx').onclick=()=>{if(O)netLeave();home()};
 $('stay').onclick=()=>$('quit').close();$('quit').addEventListener('close',()=>{if(!$('play').hidden)auto()});
 $('leave').onclick=()=>{if(O)netLeave();else store(KEY,null);home();$('quit').close()};
 $('again').onclick=()=>O?netAgain():begin();$('other').onclick=()=>{if(O)netLeave();home()};
@@ -341,9 +361,14 @@ function enter(j){reset();O={code:j.room.code,tok:j.tok||O.tok,me:j.room.me,v:0,
 function wait(){show('start');$('code').textContent=bn(O.code);$('lmsg').textContent='বন্ধুর অপেক্ষায়…';$('inv').href='https://wa.me/?text='+encodeURIComponent(`🏏 চলো খাতা ক্রিকেট খেলি! আমি রুমে অপেক্ষা করছি:\n${invite()}`);if(!$('lobby').open)$('lobby').showModal()}
 const invite=()=>location.origin+location.pathname+'?r='+O.code;
 function table(){if($('lobby').open)$('lobby').close();if(S.ord){ORD=S.ord;face()}
- if(S.done){finish(true);return}show('play');if(S.phase==='spun'){O.shown=true;box.classList.add('shut');ready()}else{turn();draw()}}
+ if(S.done){finish(true);return}show('play');if(S.phase==='toss'){$('result').textContent='টস!';draw();netToss(S,true);return}if(S.phase==='spun'){O.shown=true;box.classList.add('shut');ready()}else{turn();draw()}}
 const turn=()=>{$('result').textContent=away()?`${nm(S.inn)} ব্যাট করছে`:'তোমার পালা!'};
 function ready(){busy=false;pend=true;box.classList.add('wait');box.classList.toggle('new',!known&&!away());$('result').textContent=away()?`${nm(S.inn)} ঘর বাছছে…`:'চোখ বন্ধ, আঙুল রাখো!';draw()}
+async function netToss(m,quiet){const o=O,t=m.toss,me=m.me,his=m.names[1-me];
+ if(!t.coin){o.coin=false;if(t.by===me)tossSay('হেড না টেল?','তুমি কল দাও',['head','tail'].map(k=>[SIDE[k],()=>{tossSay('ঘুরছে…',`কল: ${SIDE[k]}`);send('call',{side:k})}]));else tossSay('টস!',`${his} হেড না টেল বলছে…`);return}
+ if(!o.coin){o.coin=true;tossSay('ঘুরছে…',`কল: ${SIDE[t.call]}`);await flipCoin(t.coin);if(o!==O||S.phase!=='toss')return}
+ if(t.win===me)tossSay(`${SIDE[t.coin]}! তুমি টস জিতেছ`,'আগে কী করবে?',[['ব্যাট 🏏',true],['বল 🎯',false]].map(([l,bat])=>[l,()=>{tossSay('ঠিক আছে!',bat?'তুমি আগে ব্যাট করবে':'তুমি আগে বল করবে');send('choose',{bat})}]));
+ else tossSay(`${SIDE[t.coin]}! ${his} টস জিতেছে`,'ব্যাট না বল, ভাবছে…')}
 async function twirl(){O.shown=true;busy=true;pend=false;draw();$('mark').innerHTML='';$('comm').textContent='';$('result').textContent='ঘুরছে…';box.classList.add('shut');snd.spin();
  rot+=360*3+Math.random()*360;$('wheel').style.transform=`rotate(${rot}deg)`;await nap(still()?150:1850)}
 // play the difference between what is on screen and what the server says, one update at a time
@@ -352,7 +377,10 @@ async function sync(room,o=O){if(!o||o!==O)return;if(room.v<=o.v&&room.v!==0)ret
   o.v=room.v;o.me=room.me;o.names=room.names;
   if(room.gone){S=room;store('kc-online',null);const w=S.done;netEnd();if(!w){home();fail(new Error('gone'))}else{$('again').disabled=true;$('shmsg').textContent=ERR.gone}return}
   if(!old.full&&room.full){S=room;table();if(!away())buzz(80);return}
-  if(room.game!==o.game){o.game=room.game;o.shown=false;reset();S=room;show('play');turn();draw();if(room.phase!=='spun')return}
+  if(room.game!==o.game){o.game=room.game;o.shown=o.coin=false;reset();S=room;show('play');$('result').textContent='টস!';draw()}
+  if(room.phase==='toss'){S=room;await netToss(room);return}
+  if(old.phase==='toss'&&room.phase!=='toss'){S=room;if(!o.coin){o.coin=true;tossSay('ঘুরছে…','');await flipCoin(room.toss.coin);if(dead())return}
+   tossSay(`${room.toss.name} টস জিতেছে`,`আগে ${room.toss.bat?'ব্যাট':'বল'} নিয়েছে। ${away()?nm(0)+' ব্যাট করবে।':'তোমার ব্যাট!'}`);await nap(1700);if(dead())return;$('toss').close();turn();draw();if(!away())buzz(80)}
   if(total(room)>total(old)&&room.game===old.game){if(!o.shown){await twirl();if(dead())return}
    ORD=room.ord;face();cross(room.last.ang,room.last.dist);S=room;busy=true;pend=false;o.shown=false;lock=Date.now()+700;box.classList.remove('shut','wait');tell(SEG[room.last.i]);fx(SEG[room.last.i]);
    const swap=room.inn!==room.last.by;S={...room,inn:room.last.by};draw();S=room;
@@ -362,7 +390,8 @@ async function sync(room,o=O){if(!o||o!==O)return;if(room.v<=o.v&&room.v!==0)ret
   S=room;if(room.phase==='spun'&&!o.shown){await twirl();if(dead())return;ready()}
  }finally{o.work=false;const n=o.next;o.next=null;if(n&&!dead())sync(n,o)}}
 async function send(a,x){const o=O;for(let k=0;k<3;k++){try{const j=await mv(a,x);if(o===O){await sync(j.room,o)}return true}catch(e){if(o!==O)return;if(ERR[e.message]&&e.message!=='slow'){netEnd();home();fail(e);return}
-  if(e.message==='turn'||e.message==='alone')return;$('comm').textContent='সংযোগ দুর্বল, আবার চেষ্টা করছি…';await nap(900*(k+1))}}
+  if(e.message==='turn'||e.message==='alone')return;if($('toss').open)$('tp').textContent='সংযোগ দুর্বল, আবার চেষ্টা করছি…';$('comm').textContent='সংযোগ দুর্বল, আবার চেষ্টা করছি…';await nap(900*(k+1))}}
+ if(o===O&&S.phase==='toss'){netToss(S);return}
  if(o===O){$('comm').textContent=says(new Error());busy=false;if(o.shown){pend=true;box.classList.add('wait')}draw()}}
 function netSpin(){if(away())return;busy=true;$('comm').textContent='';box.classList.add('shut');draw();send('spin')}
 function netPick(ang,dist){pend=false;busy=true;box.classList.remove('wait');$('result').textContent='দেখি কী হলো…';draw();send('pick',{ang,dist})}
@@ -370,14 +399,14 @@ async function netAgain(){$('again').disabled=true;$('again').textContent='এ�
 function netEnd(){store('kc-online',null);history.replaceState(null,'',location.pathname)}
 function netLeave(){const b=JSON.stringify({a:'leave',c:O.code,t:O.tok});netEnd();fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:b,keepalive:true}).catch(()=>{})}
 function fail(e){$('err').textContent=says(e);$('err').hidden=false}
-async function netCreate(){$('begin').disabled=true;$('err').hidden=true;store('kc-set',{names:[$('n0').value,''],lim:+$('lims').value,net:1});
+async function netCreate(){if(!$('n0').value.trim()){$('err').textContent='আগে তোমার নাম লেখো, বন্ধু যেন চিনতে পারে।';$('err').hidden=false;$('n0').focus();return}$('begin').disabled=true;$('err').hidden=true;store('kc-set',{names:[$('n0').value,''],lim:+$('lims').value,net:1});
  try{enter(await call({a:'create',name:$('n0').value,lim:+$('lims').value}))}catch(e){fail(e)}$('begin').disabled=false}
 // ask often while the friend is batting, seldom on my own turn, never in a hidden tab
-async function poll(o){while(o===O){const mine=S.full&&!S.done&&S.inn===o.me;await nap(mine?4000:S.done?2500:1200);if(o!==O)return;if(document.hidden)continue;
+async function poll(o){while(o===O){const mine=S.full&&!S.done&&S.phase!=='toss'&&S.inn===o.me;await nap(mine?4000:S.done?2500:1200);if(o!==O)return;if(document.hidden)continue;
   const p=o.n++%(mine?2:6)===0;try{const j=await call({c:o.code,t:o.tok,v:o.v,...(p?{p:1}:{})});if(o!==O)return;
-   if('on'in j&&S.full&&!S.done&&!busy&&!pend&&away())$('result').textContent=j.on?`${nm(S.inn)} ব্যাট করছে`:`${nm(S.inn)} অফলাইন, একটু অপেক্ষা করো`;
+   if('on'in j&&S.full&&!S.done&&S.phase!=='toss'&&!busy&&!pend&&away())$('result').textContent=j.on?`${nm(S.inn)} ব্যাট করছে`:`${nm(S.inn)} অফলাইন, একটু অপেক্ষা করো`;
    if(j.room)await sync(j.room,o)}catch(e){if(o!==O)return;if(e.message==='none'){if($('lobby').open)$('lobby').close();netEnd();home();fail(e);return}}}}
-function askJoin(c){$('jcode').value=c||'';$('jname').value=$('n0').value;$('jerr').textContent='';$('join').showModal();(c?$('jname'):$('jcode')).focus()}
+function askJoin(c){$('jcf').hidden=!!c;$('jh').textContent=c?'খেলার দাওয়াত!':'রুমে যোগ দাও';$('jp').textContent='';if(c)call({who:1,c}).then(j=>{$('jh').textContent=`${j.host} তোমাকে ডেকেছে!`;$('jp').textContent=`${bn(j.lim)} উইকেটের ম্যাচ। নাম লিখে ঢুকে পড়ো, তারপর টস।`}).catch(e=>{$('jerr').textContent=says(e)});$('jcode').value=c||'';$('jname').value=$('n0').value;$('jerr').textContent='';$('join').showModal();(c?$('jname'):$('jcode')).focus()}
 $('havecode').onclick=()=>askJoin('');$('jno').onclick=()=>{$('join').close();history.replaceState(null,'',location.pathname)};
 $('jform').onsubmit=async e=>{e.preventDefault();const c=$('jcode').value.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).trim();$('jgo').disabled=true;$('jerr').textContent='';
  try{const j=await call({a:'join',c,name:$('jname').value});$('n0').value=$('jname').value;$('join').close();enter(j)}catch(x){$('jerr').textContent=says(x)}$('jgo').disabled=false};
