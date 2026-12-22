@@ -370,7 +370,7 @@ const total=s=>s.hist[0].length+s.hist[1].length;
 function enter(j){reset();O={code:j.room.code,tok:j.tok||O.tok,me:j.room.me,v:0,game:j.room.game,names:j.room.names,shown:false,work:false,next:null,n:0};
  S=j.room;O.v=S.v;store('kc-online',{code:O.code,tok:O.tok});history.replaceState(null,'','?r='+O.code);
  if(!S.full)wait();else table();poll(O)}
-function wait(){show('start');$('code').textContent=bn(O.code);$('lmsg').textContent='বন্ধুর অপেক্ষায়…';$('inv').href='https://wa.me/?text='+encodeURIComponent(`🏏 চলো খাতা ক্রিকেট খেলি! আমি রুমে অপেক্ষা করছি:\n${invite()}`);if(!$('lobby').open)$('lobby').showModal()}
+function wait(){show('start');$('code').textContent=bn(O.code);$('lmsg').textContent='বন্ধুর অপেক্ষায়… লিঙ্ক পাঠিয়ে এখানে ফিরে এসো, সে ঢুকলেই খেলা নিজে থেকে খুলে যাবে।';$('inv').href='https://wa.me/?text='+encodeURIComponent(`🏏 চলো খাতা ক্রিকেট খেলি! আমি রুমে অপেক্ষা করছি:\n${invite()}`);if(!$('lobby').open)$('lobby').showModal()}
 const invite=()=>location.origin+location.pathname+'?r='+O.code;
 function table(){if($('lobby').open)$('lobby').close();if(S.ord){ORD=S.ord;face()}
  if(S.done){finish(true);return}show('play');if(S.phase==='toss'){$('result').textContent='টস!';draw();netToss(S,true);return}if(S.phase==='spun'){O.shown=true;box.classList.add('shut');ready()}else{turn();draw()}}
@@ -388,7 +388,7 @@ async function sync(room,o=O){if(!o||o!==O)return;if(room.v<=o.v&&room.v!==0)ret
  o.work=true;const old=S,dead=()=>o!==O;try{
   o.v=room.v;o.me=room.me;o.names=room.names;
   if(room.gone){S=room;store('kc-online',null);const w=S.done;netEnd();if(!w){home();fail(new Error('gone'))}else{$('again').disabled=true;$('shmsg').textContent=ERR.gone}return}
-  if(!old.full&&room.full){S=room;table();if(!away())buzz(80);return}
+  if(!old.full&&room.full){S=room;table();nudge(`${o.names[1-o.me]} এসে গেছে!`);return}
   if(room.game!==o.game){o.game=room.game;o.shown=o.coin=false;reset();S=room;show('play');$('result').textContent='টস!';draw()}
   if(room.phase==='toss'){S=room;await netToss(room);return}
   if(old.phase==='toss'&&room.phase!=='toss'){S=room;if(!o.coin){o.coin=true;tossSay('ঘুরছে…','');await flipCoin(room.toss.coin);if(dead())return}
@@ -414,7 +414,12 @@ function fail(e){$('err').textContent=says(e);$('err').hidden=false}
 async function netCreate(){if(!$('n0').value.trim()){$('err').textContent='আগে তোমার নাম লেখো, বন্ধু যেন চিনতে পারে।';$('err').hidden=false;$('n0').focus();return}$('begin').disabled=true;$('err').hidden=true;store('kc-set',{names:[$('n0').value,''],lim:+$('lims').value,net:1});
  try{enter(await call({a:'create',name:$('n0').value,lim:+$('lims').value}))}catch(e){fail(e)}$('begin').disabled=false}
 // ask often while the friend is batting, seldom on my own turn, never in a hidden tab
-async function poll(o){while(o===O){const mine=S.full&&!S.done&&S.phase!=='toss'&&S.inn===o.me;await nap(mine?4000:S.done?2500:1200);if(o!==O)return;if(document.hidden)continue;
+// Sending the link puts this page in the background: keep listening (slowly, ten minutes at most), and catch up the moment the player is back
+const TITLE=document.title;let wake=null;const rest=ms=>new Promise(r=>{const d=()=>{clearTimeout(t);wake=null;r()},t=setTimeout(d,ms);wake=d});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){document.title=TITLE;if(wake)wake()}});
+function nudge(m){if(document.hidden)document.title='🏏 '+m;if(AU())[880,1175,1568].forEach((f,i)=>tone(f,ac.currentTime+i*.13,.22,'triangle',.16));buzz(80)}
+async function poll(o){let back=0;while(o===O){const mine=S.full&&!S.done&&S.phase!=='toss'&&S.inn===o.me;await rest(document.hidden?5000:mine?4000:S.done?2500:1200);if(o!==O)return;
+  if(!document.hidden)back=0;else if((S.full&&S.phase!=='toss')||++back>120)continue;
   const p=o.n++%(mine?2:6)===0;try{const j=await call({c:o.code,t:o.tok,v:o.v,...(p?{p:1}:{})});if(o!==O)return;
    if('on'in j&&S.full&&!S.done&&S.phase!=='toss'&&!busy&&!pend&&away())$('result').textContent=j.on?`${nm(S.inn)} ব্যাট করছে`:`${nm(S.inn)} অফলাইন, একটু অপেক্ষা করো`;
    if(j.room)await sync(j.room,o)}catch(e){if(o!==O)return;if(e.message==='none'){if($('lobby').open)$('lobby').close();netEnd();home();fail(e);return}}}}
