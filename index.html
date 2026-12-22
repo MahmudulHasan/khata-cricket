@@ -320,7 +320,7 @@ const mutes=document.querySelectorAll('.mute'),setMute=()=>mutes.forEach(m=>{m.t
 mutes.forEach(m=>m.onclick=()=>{muted=!muted;try{localStorage.setItem('kc-mute',muted?'1':'0')}catch(e){}setMute();if(!muted)snd.dot()});
 
 /* ---- share ---- */
-let LINK='https://mahmudulhasan.github.io/khata-cricket/';
+let LINK='https://khata-cricket.vercel.app/';
 function shareText(){const a=S.sc[0],b=S.sc[1];
  return `🏏 খাতা ক্রিকেট (${bn(S.lim)} উইকেটের ম্যাচ)\n${nm(0)} ${bn(a)}/${bn(S.wk[0])}\n${nm(1)} ${bn(b)}/${bn(S.wk[1])}\n${a===b?'ম্যাচ ড্র! 🤝':b>a?`🏆 ${nm(1)} জিতেছে, ${bn(S.lim-S.wk[1])} উইকেট হাতে রেখে!`:`🏆 ${nm(0)} জিতেছে ${bn(a-b)} রানে!`}\n\nখাতার পাতায় ছোটবেলার ক্রিকেট, তুমিও খেলো:\n${LINK}`}
 function updShare(){$('wa').href='https://wa.me/?text='+encodeURIComponent(shareText());$('fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(LINK)}
