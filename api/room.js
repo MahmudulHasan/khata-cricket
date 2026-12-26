@@ -3,6 +3,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+export const ready = !!(URL_ && TOKEN);
 const TTL = 6 * 3600;      // a room is forgotten six hours after its last move
 const SEEN = 20;           // seconds before a silent player counts as offline
 
@@ -12,17 +13,18 @@ export const SEG = [
   { r: 4 }, { r: 0 }, { w: 1 }, { r: 2 }, { r: 6 }, { r: 1 }, { w: 1 }, { r: 4 }, { r: 1, x: 1 }];
 
 // Save only if nobody else moved in between
-const CAS = `local c=redis.call('GET',KEYS[1]) if not c then return 0 end if cjson.decode(c).v~=tonumber(ARGV[1]) then return -1 end redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) return 1`;
+export const CAS = `local c=redis.call('GET',KEYS[1]) if not c then return 0 end if cjson.decode(c).v~=tonumber(ARGV[1]) then return -1 end redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) return 1`;
 
-async function redis(...cmds) {
+export async function redis(...cmds) {
   const r = await fetch(`${URL_}/pipeline`, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}` }, body: JSON.stringify(cmds) });
   if (!r.ok) throw new Error('redis ' + r.status);
   return (await r.json()).map(x => { if (x.error) throw new Error(x.error); return x.result; });
 }
-class Oops extends Error { constructor(code, status = 400) { super(code); this.code = code; this.status = status; } }
+export class Oops extends Error { constructor(code, status = 400) { super(code); this.code = code; this.status = status; } }
 
 const key = c => `kc:room:${c}`, seen = (c, t) => `kc:seen:${c}:${t.slice(0, 12)}`;
-const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
+// (a cut may leave half an emoji, which Redis' JSON reader refuses)
+export const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16).replace(/\p{Cs}/gu, '');
 const token = () => randomBytes(16).toString('hex');
 // by = who calls the coin, win = who won it; whoever bats first ends up as player 0
 const match = by => ({ inn: 0, sc: [0, 0], wk: [0, 0], bl: [0, 0], hist: [[], []], done: false, phase: 'toss', toss: { by, call: null, coin: null, win: null }, ord: null, last: null, log: [] });
@@ -32,7 +34,7 @@ function view(s, me) {
   const { tok, ord, ...open } = s;
   return { ...open, me, full: !!tok[1], ord: s.phase === 'spun' ? null : ord };
 }
-function shuffled() {
+export function shuffled() {
   const a = SEG.map((_, i) => i);
   for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
@@ -151,7 +153,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
     if (req.method === 'GET') {
-      if (req.query.ping) return res.status(200).json({ ok: !!(URL_ && TOKEN) });
+      if (req.query.ping) return res.status(200).json({ ok: ready });
       return res.status(200).json(await look(req.query));
     }
     if (req.method !== 'POST') return res.status(405).json({ err: 'bad' });
