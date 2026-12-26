@@ -12,6 +12,14 @@ export const SEG = [
   { r: 1 }, { r: 4 }, { r: 0 }, { w: 1 }, { r: 2 }, { r: 6 }, { r: 1 }, { w: 1 }, { r: 3 },
   { r: 4 }, { r: 0 }, { w: 1 }, { r: 2 }, { r: 6 }, { r: 1 }, { w: 1 }, { r: 4 }, { r: 1, x: 1 }];
 
+// Power shot, once per over: the same slices with doubled runs. In history 18-35 = power version of slice i-18
+const POW = SEG.map(g => (g.w ? g : { ...g, r: g.r * 2 }));
+function powUsed(hist) { // in the over that is running now
+  let n = 0, u = false;
+  for (const i of hist) { if (i >= SEG.length) u = true; if (!SEG[i % SEG.length].x && ++n % 6 === 0) u = false; }
+  return u;
+}
+
 // Save only if nobody else moved in between
 export const CAS = `local c=redis.call('GET',KEYS[1]) if not c then return 0 end if cjson.decode(c).v~=tonumber(ARGV[1]) then return -1 end redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) return 1`;
 
@@ -27,12 +35,15 @@ const key = c => `kc:room:${c}`, seen = (c, t) => `kc:seen:${c}:${t.slice(0, 12)
 export const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16).replace(/\p{Cs}/gu, '');
 const token = () => randomBytes(16).toString('hex');
 // by = who calls the coin, win = who won it; whoever bats first ends up as player 0
-const match = by => ({ inn: 0, sc: [0, 0], wk: [0, 0], bl: [0, 0], hist: [[], []], done: false, phase: 'toss', toss: { by, call: null, coin: null, win: null }, ord: null, last: null, log: [] });
+const match = by => ({ inn: 0, sc: [0, 0], wk: [0, 0], bl: [0, 0], hist: [[], []], done: false, phase: 'toss', toss: { by, call: null, coin: null, win: null }, ord: null, last: null, log: [], hot: false });
+
+// can = whose page knows the power shot. A page opened before it existed could not draw one, so it needs both
+const canPow = s => !!(s.can && s.can[0] && s.can[1]);
 
 // What a player may see: never the tokens, and never the slices while they are covered
 function view(s, me) {
-  const { tok, ord, ...open } = s;
-  return { ...open, me, full: !!tok[1], ord: s.phase === 'spun' ? null : ord };
+  const { tok, ord, can, ...open } = s;
+  return { ...open, me, full: !!tok[1], ok: canPow(s), ord: s.phase === 'spun' ? null : ord };
 }
 export function shuffled() {
   const a = SEG.map((_, i) => i);
@@ -62,28 +73,31 @@ function play(s, me, b) {
     if (s.phase !== 'toss' || !t.coin) return false;
     if (me !== t.win) throw new Oops('turn', 409);
     t.bat = !!b.bat; t.name = s.names[me];
-    if ((t.bat ? me : 1 - me) === 1) { s.names.reverse(); s.tok.reverse(); t.win = 1 - t.win; t.by = 1 - t.by; }
+    if ((t.bat ? me : 1 - me) === 1) { s.names.reverse(); s.tok.reverse(); s.can?.reverse(); t.win = 1 - t.win; t.by = 1 - t.by; }
     s.phase = 'idle';
     return true;
   }
   if (s.phase === 'toss' || s.done || me !== s.inn) throw new Oops('turn', 409);
   if (b.a === 'spin') {
     if (s.phase !== 'idle') return false;
-    s.ord = shuffled(); s.phase = 'spun';
+    if (b.n !== undefined && b.n !== s.hist[0].length + s.hist[1].length) return false; // a late retry of an earlier spin
+    const hot = b.pow === true;
+    if (hot && (powUsed(s.hist[me]) || !canPow(s))) throw new Oops('pow', 409);
+    s.hot = hot; s.ord = shuffled(); s.phase = 'spun';
     return true;
   }
   if (b.a === 'pick') {
     if (s.phase !== 'spun') return false;
     const ang = Number(b.ang), dist = Number(b.dist);
     if (!Number.isFinite(ang) || !Number.isFinite(dist)) throw new Oops('bad');
-    const at = ((ang % 360) + 360) % 360, n = SEG.length, i = s.ord[Math.round(at / (360 / n)) % n], g = SEG[i], t = s.inn;
+    const at = ((ang % 360) + 360) % 360, n = SEG.length, k = s.ord[Math.round(at / (360 / n)) % n], g = (s.hot ? POW : SEG)[k], i = k + (s.hot ? n : 0), t = s.inn;
     s.hist[t].push(i);
     if (!g.x) s.bl[t]++;
     if (g.w) s.wk[t]++; else s.sc[t] += g.r;
     s.last = { i, by: t, ang: at, dist: Math.max(40, Math.min(190, dist)) };
     // the last few balls with the slices they were played on, so the watching phone can show each one even if the next spin has begun
     s.log = [...(s.log || []), { ...s.last, ord: s.ord, n: s.hist[0].length + s.hist[1].length }].slice(-4);
-    s.phase = 'idle';
+    s.phase = 'idle'; s.hot = false;
     if (t === 0 && s.wk[0] >= s.lim) s.inn = 1;
     else if (t === 1 && (s.wk[1] >= s.lim || s.sc[1] > s.sc[0])) s.done = true;
     return true;
@@ -95,7 +109,7 @@ async function act(b, ip) {
   if (b.a === 'create') {
     const [n] = await redis(['INCR', `kc:rl:${ip}`], ['EXPIRE', `kc:rl:${ip}`, 60]);
     if (n > 8) throw new Oops('slow', 429);
-    const s = { v: 1, game: 1, lim: Math.max(1, Math.min(10, Math.round(Number(b.lim)) || 3)), names: [clean(b.name) || 'খেলোয়াড় ১', ''], tok: [token(), ''], ...match(1) };
+    const s = { v: 1, game: 1, lim: Math.max(1, Math.min(10, Math.round(Number(b.lim)) || 3)), names: [clean(b.name) || 'খেলোয়াড় ১', ''], tok: [token(), ''], can: [b.pw ? 1 : 0, 0], ...match(1) };
     for (let k = 0; k < 6; k++) {
       s.code = String(randomInt(10000, 100000));
       const [ok] = await redis(['SET', key(s.code), JSON.stringify(s), 'NX', 'EX', TTL]);
@@ -115,8 +129,9 @@ async function act(b, ip) {
         if (tok) throw new Oops('none', 404);
         if (s.gone) throw new Oops('gone', 410);
         if (s.tok[1]) throw new Oops('full', 409);
-        tok = s.tok[1] = token(); me = 1; s.names[1] = clean(b.name) || 'খেলোয়াড় ২';
-      } else return { tok, room: view(s, me) };
+        tok = s.tok[1] = token(); me = 1; s.names[1] = clean(b.name) || 'খেলোয়াড় ২'; (s.can ||= [0, 0])[1] = b.pw ? 1 : 0;
+      } else if (b.pw && !s.gone && !s.can?.[me]) (s.can ||= [0, 0])[me] = 1; // an old page was refreshed
+      else return { tok, room: view(s, me) };
     } else {
       if (me < 0) throw new Oops('none', 404);
       if (!play(s, me, b)) return { room: view(s, s.tok.indexOf(tok)) };
