@@ -25,7 +25,7 @@ const key = c => `kc:room:${c}`, seen = (c, t) => `kc:seen:${c}:${t.slice(0, 12)
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
 const token = () => randomBytes(16).toString('hex');
 // by = who calls the coin, win = who won it; whoever bats first ends up as player 0
-const match = by => ({ inn: 0, sc: [0, 0], wk: [0, 0], bl: [0, 0], hist: [[], []], done: false, phase: 'toss', toss: { by, call: null, coin: null, win: null }, ord: null, last: null });
+const match = by => ({ inn: 0, sc: [0, 0], wk: [0, 0], bl: [0, 0], hist: [[], []], done: false, phase: 'toss', toss: { by, call: null, coin: null, win: null }, ord: null, last: null, log: [] });
 
 // What a player may see: never the tokens, and never the slices while they are covered
 function view(s, me) {
@@ -79,6 +79,8 @@ function play(s, me, b) {
     if (!g.x) s.bl[t]++;
     if (g.w) s.wk[t]++; else s.sc[t] += g.r;
     s.last = { i, by: t, ang: at, dist: Math.max(40, Math.min(190, dist)) };
+    // the last few balls with the slices they were played on, so the watching phone can show each one even if the next spin has begun
+    s.log = [...(s.log || []), { ...s.last, ord: s.ord, n: s.hist[0].length + s.hist[1].length }].slice(-4);
     s.phase = 'idle';
     if (t === 0 && s.wk[0] >= s.lim) s.inn = 1;
     else if (t === 1 && (s.wk[1] >= s.lim || s.sc[1] > s.sc[0])) s.done = true;

@@ -264,7 +264,7 @@ function spin(){if(busy||pend||S.done||$('play').hidden||document.querySelector(
  rot+=360*(3+Math.floor(Math.random()*2))+Math.random()*360;$('wheel').style.transform=`rotate(${rot}deg)`;
  later(()=>{busy=false;pend=true;box.classList.add('wait');box.classList.toggle('new',!known&&!cpuTurn());
   $('result').textContent=cpuTurn()?'কম্পিউটার ভাবছে…':'চোখ বন্ধ, আঙুল রাখো!';draw();if(cpuTurn())later(pick,900)},fast?150:1850)}
-const cross=(l,d)=>{const [x,y]=pt(l,d);$('mark').innerHTML=`<circle cx="${x}" cy="${y}" r="20"/><path d="M${x-9} ${y-9}L${x+9} ${y+9}M${x+9} ${y-9}L${x-9} ${y+9}"/>`};
+const cross=(l,d)=>{const [x,y]=pt(l,d);const c=Math.round(l/A)%N*A,[p,q]=pt(c-A/2,196),[u,v]=pt(c+A/2,196);$('mark').innerHTML=`<path d="M0 0L${p} ${q}A196 196 0 0 1 ${u} ${v}Z" style="fill:none;stroke:#ffd43b;stroke-width:9;stroke-linejoin:round"/><circle cx="${x}" cy="${y}" r="20"/><path d="M${x-9} ${y-9}L${x+9} ${y+9}M${x+9} ${y-9}L${x-9} ${y+9}"/>`};
 function pick(ang,dist){if(!pend)return;
  if(ang===undefined){ang=Math.random()*360;dist=90+Math.random()*90}else if(!known){known=true;store('kc-known',1)}
  const local=((ang-rot)%360+360)%360;cross(local,dist);if(O){netPick(local,dist);return}
@@ -382,6 +382,9 @@ async function netToss(m,quiet){const o=O,t=m.toss,me=m.me,his=m.names[1-me];
  else tossSay(`${SIDE[t.coin]}! ${his} টস জিতেছে`,'ব্যাট না বল, ভাবছে…')}
 async function twirl(){O.shown=true;busy=true;pend=false;draw();$('mark').innerHTML='';$('comm').textContent='';$('result').textContent='ঘুরছে…';box.classList.add('shut');snd.spin();
  rot+=360*3+Math.random()*360;$('wheel').style.transform=`rotate(${rot}deg)`;await nap(still()?150:1850)}
+// the match as it stood after n balls
+const upto=(m,n,inn)=>{const a=m.hist[0].slice(0,n),h=[a,m.hist[1].slice(0,Math.max(0,n-m.hist[0].length))],sum=f=>h.map(x=>x.reduce((t,i)=>t+f(SEG[i]),0));
+ return{...m,inn,done:false,phase:'idle',hist:h,sc:sum(g=>g.w?0:g.r),wk:sum(g=>g.w?1:0),bl:sum(g=>g.x?0:1)}};
 // play the difference between what is on screen and what the server says, one update at a time
 async function sync(room,o=O){if(!o||o!==O)return;if(room.v<=o.v&&room.v!==0)return;if(o.work){if(!o.next||room.v>o.next.v)o.next=room;return}
  o.work=true;const old=S,dead=()=>o!==O;try{
@@ -392,12 +395,16 @@ async function sync(room,o=O){if(!o||o!==O)return;if(room.v<=o.v&&room.v!==0)ret
   if(room.phase==='toss'){S=room;await netToss(room);return}
   if(old.phase==='toss'&&room.phase!=='toss'){S=room;if(!o.coin){o.coin=true;tossSay('ঘুরছে…','');await flipCoin(room.toss.coin);if(dead())return}
    tossSay(`${room.toss.name} টস জিতেছে`,`আগে ${room.toss.bat?'ব্যাট':'বল'} নিয়েছে। ${away()?nm(0)+' ব্যাট করবে।':'তোমার ব্যাট!'}`);await nap(1700);if(dead())return;$('toss').close();turn();draw();if(!away())buzz(80)}
-  if(total(room)>total(old)&&room.game===old.game){if(!o.shown){await twirl();if(dead())return}
-   ORD=room.ord;face();cross(room.last.ang,room.last.dist);S=room;busy=true;pend=false;o.shown=false;lock=Date.now()+700;box.classList.remove('shut','wait');tell(SEG[room.last.i]);fx(SEG[room.last.i]);
-   const swap=room.inn!==room.last.by;S={...room,inn:room.last.by};draw();S=room;
-   await nap(room.done||swap?1700:room.phase==='spun'?900:700);if(dead())return;busy=false;
-   if(room.done){finish();return}
-   if(swap){$('comm').textContent=`ইনিংস শেষ! লক্ষ্য ${bn(S.sc[0]+1)} রান।`;$('mark').innerHTML='';turn()}draw()}
+  if(total(room)>total(old)&&room.game===old.game){const all=(room.log||[]).filter(l=>l.n>total(old)),end=total(room),mine=room.last.by===o.me;
+   if(!all.length)all.push({...room.last,ord:room.ord||ORD,n:end});
+   for(const l of all){const last=l.n===end;
+    if(!o.shown){if(all.length>1){S=upto(room,l.n-1,l.by);busy=true;$('mark').innerHTML='';box.classList.add('shut');draw();await nap(400)}else await twirl();if(dead())return}
+    ORD=l.ord;face();cross(l.ang,l.dist);S=last?room:upto(room,l.n,l.by);busy=true;pend=false;o.shown=false;lock=Date.now()+700;box.classList.remove('shut','wait');tell(SEG[l.i]);fx(SEG[l.i]);
+    const swap=last&&room.inn!==l.by;if(last)S={...room,inn:l.by};draw();if(last)S=room;
+    await nap(last&&(room.done||swap)?1700:mine?700:1500);if(dead())return;
+    if(!last)continue;busy=false;
+    if(room.done){finish();return}
+    if(swap){$('comm').textContent=`ইনিংস শেষ! লক্ষ্য ${bn(S.sc[0]+1)} রান।`;$('mark').innerHTML='';turn()}draw()}}
   S=room;if(room.phase==='spun'&&!o.shown){await twirl();if(dead())return;ready()}
  }finally{o.work=false;const n=o.next;o.next=null;if(n&&!dead())sync(n,o)}}
 async function send(a,x){const o=O;for(let k=0;k<3;k++){try{const j=await mv(a,x);if(o===O){await sync(j.room,o)}return true}catch(e){if(o!==O)return;if(ERR[e.message]&&e.message!=='slow'){netEnd();home();fail(e);return}
