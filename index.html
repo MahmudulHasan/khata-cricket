@@ -77,6 +77,7 @@ select{background:var(--paper)}
     <p id="err" role="alert" hidden></p>
     <button type="button" id="havecode" class="link" hidden>বন্ধুর কোড আছে? যোগ দাও</button>
   </form>
+  <button id="day" type="button" hidden><span aria-hidden="true">🎯</span><span><b id="dayh"></b><small id="dayp"></small></span><i id="dayb"></i></button>
 </section>
 
 <style>
@@ -157,6 +158,8 @@ dialog .plain{width:100%;max-width:340px}
   <div id="wcup" aria-hidden="true"></div>
   <h2 id="wint"></h2><p id="winp"></p>
   <div class="card"><table><thead><tr><th>দল</th><th>রান</th><th>ওভার</th><th>চার</th><th>ছক্কা</th></tr></thead><tbody id="sum"></tbody></table></div>
+  <div class="card" id="dres"><div id="drow" role="img"></div><p id="dnext"></p></div>
+  <button class="go" id="dhome">হোমে ফিরে যাও</button>
   <button class="go" id="again">আবার খেলি</button>
   <div class="card share"><h2>স্কোর পাঠাও বন্ধুকে</h2><button id="copy">শেয়ার করো</button><div class="two"><a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">হোয়াটসঅ্যাপ</a><a class="btn fb" id="fb" href="#" target="_blank" rel="noopener">ফেসবুক</a></div><p id="shmsg" aria-live="polite"></p></div>
   <button class="plain" id="other">নাম বা উইকেট বদলাও</button>
@@ -166,6 +169,18 @@ dialog .plain{width:100%;max-width:340px}
 <dialog id="toss" aria-labelledby="th"><div id="coin" aria-hidden="true"><span>হেড</span><span>টেল</span></div><h2 id="th" aria-live="polite"></h2><p id="tp"></p><div class="two" id="tb"><button class="go" id="t0"></button><button class="go" id="t1"></button></div><button class="link" id="tx">বের হয়ে যাও</button></dialog>
 <dialog id="quit" aria-labelledby="qh"><h2 id="qh">ম্যাচ ছেড়ে দেবে?</h2><p id="qp"></p><div><button class="go" id="stay">না, খেলা চলুক</button><button class="plain" id="leave">হ্যাঁ, নতুন ম্যাচ</button></div></dialog>
 <dialog id="brk" aria-labelledby="bh"><h2 id="bh"></h2><p id="bp"></p><div><button class="go" id="bgo"></button></div></dialog>
+
+<style>
+#day{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:start;width:100%;max-width:420px;min-height:60px;padding:6px 12px;background:rgb(0 0 0/.3);border:2px solid #ffd43b;color:#fff;line-height:1.3}
+#day>span:first-child{font-size:26px}#day b,#day small{display:block}#day small{font-size:15px;font-weight:600}#day b{font-size:13px;color:#ffe680}
+#day i{font-style:normal;background:#ffd43b;color:#14213d;border-radius:10px;padding:5px 12px}
+#start:has(#day:not([hidden])){gap:clamp(8px,calc(100vh - 632px),12px)}
+#start:has(#day:not([hidden])) #hero{width:clamp(76px,calc(100vh - 572px),300px)}#start:has(#day:not([hidden])):has(#net:checked) #hero{width:clamp(76px,calc(100vh - 622px),300px)}
+@media(max-height:620px){#start:has(#day:not([hidden])) .tag{display:none}}
+#dres,#dhome,#end.day>.card:not(.share,#dres),#end.day>#again,#end.day>#other{display:none}#end.day>#dres{display:block}#end.day>#dhome{display:inline-flex}
+#end.day #wcup{font-size:72px}#drow{font-size:24px;line-height:1.5;letter-spacing:2px;overflow-wrap:anywhere}#dnext{margin:6px 0 0;font-weight:600}
+</style>
+<dialog id="dask" aria-labelledby="dh"><h2 id="dh">আজকের চ্যালেঞ্জ</h2><form id="dform" style="gap:14px;margin-top:10px"><p id="dp" style="margin:0"></p><label class="f" style="text-align:start"><span>তোমার নাম</span><input type="text" id="dname" maxlength="16" placeholder="এখানে নাম লেখো" autocomplete="off" required></label><button class="go">শুরু করি</button><button type="button" class="link" id="dno">এখন না</button></form></dialog>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <script>
@@ -207,13 +222,13 @@ const store=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fresh=lim=>({inn:0,sc:[0,0],wk:[0,0],bl:[0,0],hist:[[],[]],done:false,lim});
-const nm=i=>O?O.names[i]||'বন্ধু':pn(S&&S.flip?1-i:i);
+const nm=i=>O?O.names[i]||'বন্ধু':C?C.name:pn(S&&S.flip?1-i:i);
 const pn=i=>i&&$('cpu').checked?'কম্পিউটার':$('n'+i).value.trim()||'খেলোয়াড় '+bn(i+1);
 const ov=b=>bn(Math.floor(b/6))+'.'+bn(b%6);
 const pack=()=>({...S,names:[$('n0').value,$('n1').value],cpu:$('cpu').checked,at:Date.now()});
 const begun=s=>!!(s&&s.sc&&s.hist&&s.hist[0].length&&!s.done);
 const show=v=>{for(const k of['start','play','end'])$(k).hidden=k!==v;scrollTo(0,0)};
-const cpuAt=t=>!O&&$('cpu').checked&&(S.flip?1-t:t)===1;
+const cpuAt=t=>!O&&!C&&$('cpu').checked&&(S.flip?1-t:t)===1;
 const cpuTurn=()=>cpuAt(S.inn)&&!S.done;
 const away=()=>cpuTurn()||!!O&&S.inn!==O.me; // someone else is batting
 // a timer that dies with its match
@@ -221,11 +236,11 @@ const later=(f,ms)=>{const r=run;setTimeout(()=>{if(r===run)f()},ms)};
 
 function opp(){const c=$('cpu').checked,o=$('net').checked;$('n1f').hidden=$('havecode').hidden=!o;$('n1f').hidden=o;$('names').classList.toggle('one',o);$('n0l').textContent=o?'তোমার নাম':'খেলোয়াড় ১';$('begin').textContent=o?'রুম বানাও':'খেলা শুরু';$('err').hidden=true;$('n1').disabled=c;$('n1').value=c?'':$('n1').value;$('n1').placeholder=c?'কম্পিউটার':'নাম লেখো'}
 function use(d){if(d.names){$('n0').value=d.names[0]||'';$('n1').value=d.names[1]||''}$('cpu').checked=!!d.cpu;$('opp0').checked=!d.cpu;if(d.lim)$('lims').value=d.lim;opp()}
-function reset(){run++;busy=pend=false;box.classList.remove('shut','wait');$('mark').innerHTML='';$('comm').textContent=''}
+function reset(){dayOff();run++;busy=pend=false;box.classList.remove('shut','wait');$('mark').innerHTML='';$('comm').textContent=''}
 function begin(){reset();S=fresh(+$('lims').value);store('kc-set',{names:[$('n0').value,$('n1').value],cpu:$('cpu').checked,lim:S.lim});store(KEY,null);$('result').textContent='টস!';show('play');draw();toss()}
 function resume(d){reset();use(d);S={...fresh(d.lim||10),...d};S.lim=S.lim||10;if(S.done){finish(true);return}say0();show('play');draw();auto()}
 const say0=()=>{$('result').textContent=S.hist[S.inn].length?'আগের জায়গা থেকেই চলো!':`${nm(S.inn)}, শুরু করো!`};
-function home(){reset();if($('toss').open)$('toss').close();O=null;show('start');const d=load(KEY);$('cont').hidden=!begun(d);if(begun(d))$('cont').textContent=`আগের ম্যাচ চালিয়ে যাও (${bn(d.sc[d.inn])}/${bn(d.wk[d.inn])})`}
+function home(){reset();if($('toss').open)$('toss').close();O=null;show('start');dayCard();const d=load(KEY);$('cont').hidden=!begun(d);if(begun(d))$('cont').textContent=`আগের ম্যাচ চালিয়ে যাও (${bn(d.sc[d.inn])}/${bn(d.wk[d.inn])})`}
 
 /* ---- toss ---- */
 const SIDE={head:'হেড',tail:'টেল'};let turnX=0;
@@ -243,7 +258,7 @@ $('toss').addEventListener('cancel',e=>e.preventDefault());
 function draw(){const t=S.inn,left=S.sc[0]+1-S.sc[1];
  $('bat').textContent=nm(t);$('runs').innerHTML=bn(S.sc[t])+'<small>/'+bn(S.wk[t])+'</small>';
  $('need').textContent=[O?(away()?'বন্ধুর ব্যাট':'তোমার ব্যাট'):t?'':ov(S.bl[0])+' ওভার',t?`আর ${bn(Math.max(0,left))} রান চাই`:'',O&&t?'':`হাতে ${bn(S.lim-S.wk[t])} উইকেট`].filter(Boolean).join(' • ');
- $('need').classList.toggle('hot',!!t&&left<=6);
+ $('need').classList.toggle('hot',!!t&&left<=6);if(C)dayNeed();
  const h=S.hist[t].slice(-7);
  $('balls').innerHTML=h.map(i=>{const s=SEG[i];return`<span class="b ${s.x?'x':s.w?'w':s.r===6?'s':s.r===4?'f':''}">${s.x?'Wd':s.w?'W':bn(s.r)}</span>`}).join('');
  $('balls').setAttribute('aria-label','শেষ বলগুলো: '+h.map(i=>SEG[i].x||SEG[i].w?SEG[i].k:bn(SEG[i].r)).join(', '));
@@ -267,7 +282,7 @@ function spin(){if(busy||pend||S.done||$('play').hidden||document.querySelector(
 const cross=(l,d)=>{const [x,y]=pt(l,d);const c=Math.round(l/A)%N*A,[p,q]=pt(c-A/2,196),[u,v]=pt(c+A/2,196);$('mark').innerHTML=`<path d="M0 0L${p} ${q}A196 196 0 0 1 ${u} ${v}Z" style="fill:none;stroke:#ffd43b;stroke-width:9;stroke-linejoin:round"/><circle cx="${x}" cy="${y}" r="20"/><path d="M${x-9} ${y-9}L${x+9} ${y+9}M${x+9} ${y-9}L${x-9} ${y+9}"/>`};
 function pick(ang,dist){if(!pend)return;
  if(ang===undefined){ang=Math.random()*360;dist=90+Math.random()*90}else if(!known){known=true;store('kc-known',1)}
- const local=((ang-rot)%360+360)%360;cross(local,dist);if(O){netPick(local,dist);return}
+ const local=((ang-rot)%360+360)%360;cross(local,dist);if(O){netPick(local,dist);return}if(C){dayPick(local,dist);return}
  const i=ORD[Math.round(local/A)%N];
  pend=false;lock=Date.now()+700;box.classList.remove('shut','wait');
  const over=apply(i);fx(SEG[i]);draw();
@@ -342,7 +357,7 @@ wrap.addEventListener('pointerdown',e=>{if(away()||Date.now()<lock)return;if(!pe
  const r=wrap.getBoundingClientRect(),k=500/r.width,dx=(e.clientX-r.left-r.width/2)*k,dy=(e.clientY-r.top-r.height/2)*k,d=Math.hypot(dx,dy);
  if(d<36||d>205)return;pick(Math.atan2(dx,-dy)*180/Math.PI,d)});
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!$('play').hidden&&!document.querySelector('dialog[open]')&&!/INPUT|BUTTON|SUMMARY|SELECT|^A$/.test(e.target.tagName)){e.preventDefault();if(away()||Date.now()<lock)return;pend?pick():spin()}});
-$('reset').onclick=()=>{$('qp').textContent=O?'বন্ধুর খেলাও এখানেই শেষ হয়ে যাবে।':'এই ম্যাচের স্কোর মুছে যাবে।';if(O&&!S.done)$('quit').showModal();else if(S.hist[0].length&&!S.done)$('quit').showModal();else home()};
+$('reset').onclick=()=>{if(C){home();return}$('qp').textContent=O?'বন্ধুর খেলাও এখানেই শেষ হয়ে যাবে।':'এই ম্যাচের স্কোর মুছে যাবে।';if(O&&!S.done)$('quit').showModal();else if(S.hist[0].length&&!S.done)$('quit').showModal();else home()};
 $('tx').onclick=()=>{if(O)netLeave();home()};
 $('stay').onclick=()=>$('quit').close();$('quit').addEventListener('close',()=>{if(!$('play').hidden)auto()});
 $('leave').onclick=()=>{if(O)netLeave();else store(KEY,null);home();$('quit').close()};
@@ -352,7 +367,7 @@ mutes.forEach(m=>m.onclick=()=>{muted=!muted;try{localStorage.setItem('kc-mute',
 
 /* ---- share ---- */
 let LINK='https://khata-cricket.vercel.app/';
-function shareText(){const a=S.sc[0],b=S.sc[1];
+function shareText(){if(C)return dayShare();const a=S.sc[0],b=S.sc[1];
  return `🏏 খাতা ক্রিকেট (${bn(S.lim)} উইকেটের ম্যাচ)\n${nm(0)} ${bn(a)}/${bn(S.wk[0])}\n${nm(1)} ${bn(b)}/${bn(S.wk[1])}\n${a===b?'ম্যাচ ড্র! 🤝':b>a?`🏆 ${nm(1)} জিতেছে, ${bn(S.lim-S.wk[1])} উইকেট হাতে রেখে!`:`🏆 ${nm(0)} জিতেছে ${bn(a-b)} রানে!`}\n\nখাতার পাতায় ছোটবেলার ক্রিকেট, তুমিও খেলো:\n${LINK}`}
 function updShare(){$('wa').href='https://wa.me/?text='+encodeURIComponent(shareText());$('fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(LINK)}
 $('copy').onclick=async()=>{const t=shareText(),m=$('shmsg');
@@ -362,8 +377,8 @@ $('copy').onclick=async()=>{const t=shareText(),m=$('shmsg');
 /* ---- online: the server owns the match, both phones play back what it says ---- */
 const API='/api/room',ERR={none:'এই কোডের কোনো রুম নেই। কোডটা আবার দেখো।',full:'এই রুমে দুজন আগে থেকেই আছে।',gone:'বন্ধু রুম ছেড়ে চলে গেছে।',slow:'একটু পরে আবার চেষ্টা করো।'};
 const says=e=>ERR[e.message]||'সংযোগ পাওয়া যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করো।',nap=ms=>new Promise(r=>setTimeout(r,ms));
-async function call(b){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
- try{const r=await fetch(b.a?API:API+'?'+new URLSearchParams(b),b.a?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:c.signal}:{signal:c.signal}),j=await r.json();if(!r.ok)throw new Error(j.err);return j}finally{clearTimeout(t)}}
+async function call(b,api=API){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+ try{const r=await fetch(b.a?api:api+'?'+new URLSearchParams(b),b.a?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:c.signal}:{signal:c.signal}),j=await r.json();if(!r.ok)throw new Error(j.err);return j}finally{clearTimeout(t)}}
 const mv=(a,x)=>call({a,c:O.code,t:O.tok,...x});
 const total=s=>s.hist[0].length+s.hist[1].length;
 function enter(j){reset();O={code:j.room.code,tok:j.tok||O.tok,me:j.room.me,v:0,game:j.room.game,names:j.room.names,shown:false,work:false,next:null,n:0};
@@ -441,11 +456,61 @@ async function online(){if(!/^http/.test(location.protocol))return;let ok=false;
  if(mine&&(!c||c===mine.code)){try{enter(await call({a:'join',c:mine.code,t:mine.tok}));return}catch(e){store('kc-online',null)}}
  if(c&&/^\d{5}$/.test(c)){home();askJoin(c)}}
 
+/* ---- daily challenge: C is the attempt on screen, S shows it as a one-innings match. The server decides every ball, one request per tap ---- */
+const DAPI='/api/challenge',MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+ERR.day='নতুন দিনের নতুন চ্যালেঞ্জ এসে গেছে! আবার শুরু করো।';ERR.lost='এই চ্যালেঞ্জটা আর খুঁজে পাওয়া গেল না।';
+let C=null,D=null,dayMem=null,did=''; // D = today's challenge; dayMem, did = copies for phones that block storage
+const daySaved=()=>load('kc-day')||dayMem,daySave=c=>{dayMem=c;store('kc-day',c)};
+const dayId=()=>{const i=load('kc-id');if(/^[0-9a-f]{32}$/.test(i))did=i;else{did=did||[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');store('kc-id',did)}return did};
+const dayDate=d=>bn(+d.slice(8))+' '+MON[d.slice(5,7)-1];
+const daySum=c=>{const g=c.hist.map(i=>SEG[i]),n=f=>g.filter(f).length;return{r:g.reduce((t,s)=>t+(s.w?0:s.r),0),w:n(s=>s.w),b:n(s=>!s.x)}};
+const dayRow=c=>c.hist.map(i=>{const s=SEG[i];return s.x?'🟡':s.w?'🔴':s.r?s.r+'\ufe0f\u20e3':'⚪'}).join('');
+const dayLeft=()=>{const m=Math.max(1,Math.ceil((D.end-Date.now())/6e4)),h=Math.floor(m/60);return[h?bn(h)+' ঘণ্টা':'',m%60?bn(m%60)+' মিনিট':''].filter(Boolean).join(' ')};
+async function dayInfo(){if(!/^http/.test(location.protocol))return;try{const j=await call({},DAPI);if(j.ok){D={...j,end:Date.now()+j.next};dayCard();if(C&&C.done)dayNext()}}catch(e){}}
+function dayTick(){if(!D||document.hidden||C&&!C.done)return;if(Date.now()>=D.end)dayInfo();else if(C)dayNext();else dayCard()}
+setInterval(dayTick,3e4);document.addEventListener('visibilitychange',dayTick);
+function dayCard(){$('day').hidden=!D;if(!D)return;const c=daySaved(),on=c&&c.day===D.day&&c.hist.length,m=on&&daySum(c),say=(h,p,b)=>{$('dayh').textContent=h;$('dayp').textContent=p;$('dayb').textContent=b};
+ if(!on)say('আজকের চ্যালেঞ্জ',`${bn(D.balls)} বলে ${bn(D.target)} রান করতে পারবে?`,'খেলো');
+ else if(!c.done)say(`আজকের চ্যালেঞ্জ চলছে • লক্ষ্য ${bn(c.target)}`,`${bn(m.r)}/${bn(m.w)}, ${bn(D.balls-m.b)} বল বাকি`,'চালাও');
+ else say(`আজ করেছ ${bn(m.r)}/${bn(m.w)}${m.r>=c.target?', জিতেছ! 🎉':` • লক্ষ্য ছিল ${bn(c.target)}`}`,`পরেরটা ${dayLeft()} পর`,'দেখো')}
+async function dayOpen(){if(Date.now()>=D.end)await dayInfo();const c=daySaved();if(c&&c.day===D.day&&c.hist.length){c.done?dayEnd(c,true):dayPlay(c);return}
+ $('dp').textContent=`${bn(D.balls)} বল, ${bn(D.wickets)} উইকেট, লক্ষ্য ${bn(D.target)} রান। দিনে একবারই খেলা যায়!`;$('dname').value=c&&c.name||$('n0').value;$('dask').showModal();if(!$('dname').value)$('dname').focus()}
+$('day').onclick=dayOpen;$('dno').onclick=()=>$('dask').close();$('dname').oninput=()=>$('dname').setCustomValidity('');
+$('dform').onsubmit=e=>{e.preventDefault();const f=$('dname'),name=f.value.trim();if(!name){f.setCustomValidity('নাম লেখো');f.reportValidity();return}$('dask').close();dayPlay({day:D.day,target:D.target,balls:D.balls,wickets:D.wickets,name,hist:[],done:false})};
+const dayS=c=>{const m=daySum(c);return{...fresh(c.wickets),sc:[m.r,0],wk:[m.w,0],bl:[m.b,0],hist:[c.hist,[]],done:c.done}};
+function dayPlay(c){reset();O=null;C=c;S=dayS(c);c.open=true;c.at=Date.now();daySave(c);const b=$('reset');b.textContent='←';b.title='হোমে ফেরো';b.setAttribute('aria-label',b.title);show('play');
+ if(c.q){box.classList.add('shut');dayPick(c.q.ang,c.q.dist);return}
+ $('result').textContent=c.hist.length?'আগের জায়গা থেকেই চলো!':`লক্ষ্য ${bn(c.target)}, শুরু করো!`;draw()}
+// every way out of the challenge goes through reset()
+function dayOff(){if(!C)return;C.open=false;const s=daySaved();if(s&&s.day===C.day&&s.hist.length<=C.hist.length)daySave(C);C=S=null;$('end').classList.remove('day');const b=$('reset');b.textContent='↺';b.title='নতুন ম্যাচ';b.setAttribute('aria-label',b.title)}
+function dayBack(){const c=daySaved();if(!c||!c.open||c.done||Date.now()-c.at>18e5)return false;dayPlay(c);return true}
+function dayNeed(){const m=daySum(C),k=C.target-m.r;$('need').textContent=`${k>0?`আর ${bn(k)} রান চাই`:`লক্ষ্য ${bn(C.target)} পার ✅`} • ${bn(C.balls-m.b)} বল বাকি`;$('need').classList.toggle('hot',k>0&&k<=6)}
+async function dayPick(ang,dist){const c=C,n=c.hist.length+1;pend=false;busy=true;box.classList.remove('wait');$('result').textContent='দেখি কী হলো…';c.q={ang,dist};c.at=Date.now();daySave(c);draw();$('spin').textContent='একটু দাঁড়াও…';if(!$('mark').innerHTML)cross(ang,dist);
+ let j,err;for(let k=0;k<4&&!j;k++){if(k){if(c===C)$('comm').textContent='সংযোগ দুর্বল, আবার চেষ্টা করছি…';await nap(900*k)}
+  try{j=await call({a:'ball',id:dayId(),day:c.day,n,name:c.name,ang,dist},DAPI)}catch(e){err=e;if(ERR[e.message]||e.message==='bad'||e.message==='name')break}}
+ if(!j){if(c!==C)return;const e=err.message;
+  if(e==='day'||e==='lost'||e==='bad'||e==='name'){home();daySave(null);dayCard();fail(new Error(ERR[e]?e:'lost'));dayInfo();return}
+  delete c.q;daySave(c);busy=false;pend=true;box.classList.add('wait');$('mark').innerHTML='';$('result').textContent='আবার আঙুল রাখো!';$('comm').textContent=says(err);draw();return}
+ if(c.hist.length>=n)return; // the same ball was already answered
+ const was=daySum(c).r;delete c.q;Object.assign(c,{hist:j.hist,target:j.target,name:j.name,done:j.done});
+ if(c!==C){const s=daySaved();if(s&&s.day===c.day&&s.hist.length<=c.hist.length&&!C)daySave({...c,open:false});if(!C)dayCard();return}
+ daySave(c);S=dayS(c);busy=false;lock=Date.now()+700;box.classList.remove('shut','wait');
+ const l=j.last;ORD=l.ord;face();cross(l.ang,l.dist);tell(SEG[l.i]);fx(SEG[l.i]);if(was<c.target&&S.sc[0]>=c.target)$('comm').textContent=c.done?'লক্ষ্য পার!':'লক্ষ্য পার! এখন যত পারো রান তোলো।';draw();
+ if(c.done)later(()=>dayEnd(c),1600)}
+function dayNext(){$('dnext').textContent=!D?'':D.day===C.day&&Date.now()<D.end?`পরের চ্যালেঞ্জ ${dayLeft()} পর`:'নতুন চ্যালেঞ্জ এসে গেছে, হোমে গিয়ে খেলো!'}
+function dayEnd(c,quiet){if(C!==c){reset();C=c}S=dayS(c);c.open=false;daySave(c);const m=daySum(c),k=c.target-m.r,won=k<=0;
+ $('wcup').textContent=won?'🏆':k<=5?'😮':'🏏';$('wint').textContent=won?'চ্যালেঞ্জ জিতেছ!':k<=5?'ইশ, অল্পের জন্য!':'আজ হলো না!';
+ $('winp').textContent=`${bn(m.r)}/${bn(m.w)} • লক্ষ্য ছিল ${bn(c.target)}${won?'':` • আর ${bn(k)} রান লাগত`}`;
+ $('drow').textContent=dayRow(c);$('drow').setAttribute('aria-label','বল বাই বল: '+c.hist.map(i=>SEG[i].x||SEG[i].w?SEG[i].k:bn(SEG[i].r)).join(', '));dayNext();
+ $('shmsg').textContent='';updShare();$('end').classList.add('day');show('end');if(!quiet&&won){snd.win();confetti(260)}}
+$('dhome').onclick=()=>home();
+function dayShare(){const m=daySum(C),won=m.r>=C.target;return `🎯 খাতা ক্রিকেট: আজকের চ্যালেঞ্জ (${dayDate(C.day)})\n${bn(C.balls)} বলে লক্ষ্য ${bn(C.target)}, করেছি ${bn(m.r)}/${bn(m.w)} ${won?'✅':'❌'}\n${dayRow(C)}\n\n${won?'তুমি পারবে?':'তুমি পারো কি না দেখো!'} দিনে একবারই সুযোগ:\n${LINK}`}
+
 /* ---- boot: come back to a match left within 30 minutes ---- */
-function boot(d){known=!!load('kc-known');online();const s=load('kc-set');if(s)use(s);else opp();
+function boot(d){known=!!load('kc-known');online();dayInfo();const s=load('kc-set');if(s)use(s);else opp();
  if(d&&d.sc&&d.hist&&(begun(d)||d.done)){resume(d);return}
- const m=load(KEY);if(begun(m)&&Date.now()-m.at<18e5)resume(m);else home()}
-window.claude?.hot?.snapshot?.(()=>S&&!O?pack():{});
+ if(dayBack())return;const m=load(KEY);if(begun(m)&&Date.now()-m.at<18e5)resume(m);else home()}
+window.claude?.hot?.snapshot?.(()=>S&&!O&&!C?pack():{});
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
 </script>
