@@ -9,7 +9,7 @@ const SEEN = 20;           // seconds before a silent player counts as offline
 // Same order as SEG in index.html: r = runs, w = wicket, x = wide
 export const SEG = [
   { r: 1 }, { r: 4 }, { r: 0 }, { w: 1 }, { r: 2 }, { r: 6 }, { r: 1 }, { w: 1 }, { r: 3 },
-  { r: 4 }, { r: 0 }, { w: 1 }, { r: 2 }, { r: 6 }, { r: 1 }, { w: 1 }, { w: 1 }, { r: 1, x: 1 }];
+  { r: 4 }, { r: 0 }, { w: 1 }, { r: 2 }, { r: 6 }, { r: 1 }, { w: 1 }, { r: 4 }, { r: 1, x: 1 }];
 
 // Save only if nobody else moved in between
 const CAS = `local c=redis.call('GET',KEYS[1]) if not c then return 0 end if cjson.decode(c).v~=tonumber(ARGV[1]) then return -1 end redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) return 1`;
