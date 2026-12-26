@@ -77,7 +77,7 @@ select{background:var(--paper)}
     <p id="err" role="alert" hidden></p>
     <button type="button" id="havecode" class="link" hidden>বন্ধুর কোড আছে? যোগ দাও</button>
   </form>
-  <button id="day" type="button" hidden><span aria-hidden="true">🎯</span><span><b id="dayh"></b><small id="dayp"></small></span><i id="dayb"></i></button>
+  <div id="dayw"><button id="day" type="button" hidden><span aria-hidden="true">🎯</span><span><b id="dayh"></b><small id="dayp"></small></span><i id="dayb"></i></button><button id="topb" type="button"><span aria-hidden="true">🏆</span>সেরা ১০</button></div>
 </section>
 
 <style>
@@ -158,10 +158,11 @@ dialog .plain{width:100%;max-width:340px}
   <div id="wcup" aria-hidden="true"></div>
   <h2 id="wint"></h2><p id="winp"></p>
   <div class="card"><table><thead><tr><th>দল</th><th>রান</th><th>ওভার</th><th>চার</th><th>ছক্কা</th></tr></thead><tbody id="sum"></tbody></table></div>
-  <div class="card" id="dres"><div id="drow" role="img"></div><p id="dnext"></p></div>
+  <div class="card" id="dres"><div id="drow" role="img"></div><p id="dnext"></p><button type="button" id="drank" class="link" hidden></button></div>
   <button class="go" id="dhome">হোমে ফিরে যাও</button>
   <button class="go" id="again">আবার খেলি</button>
   <div class="card share"><h2>স্কোর পাঠাও বন্ধুকে</h2><button id="copy">শেয়ার করো</button><div class="two"><a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">হোয়াটসঅ্যাপ</a><a class="btn fb" id="fb" href="#" target="_blank" rel="noopener">ফেসবুক</a></div><p id="shmsg" aria-live="polite"></p></div>
+  <div class="card" id="dtop" tabindex="-1"><h2 id="dtoph"></h2><div class="top"></div></div>
   <button class="plain" id="other">নাম বা উইকেট বদলাও</button>
 </section>
 <dialog id="lobby" aria-labelledby="lh"><h2 id="lh">বন্ধুকে ডাকো</h2><p>লিঙ্কটা পাঠাও। বন্ধু নাম লিখে ঢুকলেই টস!</p><div><b id="code" aria-label="রুমের কোড"></b><a class="btn go" id="inv" href="#" target="_blank" rel="noopener">হোয়াটসঅ্যাপে পাঠাও</a><button class="plain" id="cplink">লিঙ্ক কপি করো</button><span id="lmsg" aria-live="polite">বন্ধুর অপেক্ষায়…</span><button class="link" id="lcancel">বাতিল</button></div></dialog>
@@ -181,6 +182,20 @@ dialog .plain{width:100%;max-width:340px}
 #end.day #wcup{font-size:72px}#drow{font-size:24px;line-height:1.5;letter-spacing:2px;overflow-wrap:anywhere}#dnext{margin:6px 0 0;font-weight:600}
 </style>
 <dialog id="dask" aria-labelledby="dh"><h2 id="dh">আজকের চ্যালেঞ্জ</h2><form id="dform" style="gap:14px;margin-top:10px"><p id="dp" style="margin:0"></p><label class="f" style="text-align:start"><span>তোমার নাম</span><input type="text" id="dname" maxlength="16" placeholder="এখানে নাম লেখো" autocomplete="off" required></label><button class="go">শুরু করি</button><button type="button" class="link" id="dno">এখন না</button></form></dialog>
+<style>
+#dayw{display:flex;gap:8px;width:100%;max-width:420px}#dayw:has(#day[hidden]),#dtop{display:none}#dayw #day{flex:1}
+#topb{flex:none;flex-direction:column;width:62px;padding:4px 0;font-size:13px;line-height:1.3;background:rgb(0 0 0/.3);border:2px solid #ffd43b;color:#fff}#topb span{font-size:22px}
+@media(max-width:400px){#dayw #day{padding:6px 8px;gap:8px;grid-template-columns:minmax(0,1fr) auto}#dayw #day>span:first-child{display:none}}
+#end.day>#dtop.card{display:block;scroll-margin:12px;outline-offset:-3px}#dtop h2,#topd h2{font-size:24px}#drank{color:inherit}#dres:has(#drank:not([hidden])){padding-bottom:4px}
+.top ol{list-style:none;margin:8px 0 0;padding:0;width:100%;text-align:start}
+.top li{display:flex;align-items:center;gap:8px;padding:0 8px;height:34px;border-top:1px solid var(--line)}
+.top i{flex:none;width:28px;font-style:normal;font-weight:700;text-align:center;color:var(--muted)}.top i[role]{font-size:20px}
+.top bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.top li b{flex:none;margin-inline-start:auto;font:700 20px/1 Atma,sans-serif;white-space:nowrap}
+.top .me{background:light-dark(#fff0b3,#4d4413);border-radius:10px;border-color:transparent}.top em{flex:none;font-style:normal;font-size:13px;font-weight:700;border-radius:8px;padding:0 7px;background:var(--pen);color:#fff}
+.top p{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}.top p.own{font-weight:700}
+#topd{padding:18px 16px 12px}#topd .top{min-height:60px;display:block;margin-bottom:8px}
+</style>
+<dialog id="topd" aria-labelledby="toph"><h2 id="toph">আজকের সেরা ১০</h2><div class="top" aria-live="polite"></div><button class="plain" id="topx">ফিরে যাও</button></dialog>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <script>
@@ -474,7 +489,7 @@ function dayCard(){$('day').hidden=!D;if(!D)return;const c=daySaved(),on=c&&c.da
  else if(!c.done)say(`আজকের চ্যালেঞ্জ চলছে • লক্ষ্য ${bn(c.target)}`,`${bn(m.r)}/${bn(m.w)}, ${bn(D.balls-m.b)} বল বাকি`,'চালাও');
  else say(`আজ করেছ ${bn(m.r)}/${bn(m.w)}${m.r>=c.target?', জিতেছ! 🎉':` • লক্ষ্য ছিল ${bn(c.target)}`}`,`পরেরটা ${dayLeft()} পর`,'দেখো')}
 async function dayOpen(){if(Date.now()>=D.end)await dayInfo();const c=daySaved();if(c&&c.day===D.day&&c.hist.length){c.done?dayEnd(c,true):dayPlay(c);return}
- $('dp').textContent=`${bn(D.balls)} বল, ${bn(D.wickets)} উইকেট, লক্ষ্য ${bn(D.target)} রান। দিনে একবারই খেলা যায়!`;$('dname').value=c&&c.name||$('n0').value;$('dask').showModal();if(!$('dname').value)$('dname').focus()}
+ $('dp').textContent=`${bn(D.balls)} বল, ${bn(D.wickets)} উইকেট, লক্ষ্য ${bn(D.target)} রান। দিনে একবারই খেলা যায়! নামটা সেরা ১০-এর তালিকায় সবাই দেখতে পাবে।`;$('dname').value=c&&c.name||$('n0').value;$('dask').showModal();if(!$('dname').value)$('dname').focus()}
 $('day').onclick=dayOpen;$('dno').onclick=()=>$('dask').close();$('dname').oninput=()=>$('dname').setCustomValidity('');
 $('dform').onsubmit=e=>{e.preventDefault();const f=$('dname'),name=f.value.trim();if(!name){f.setCustomValidity('নাম লেখো');f.reportValidity();return}$('dask').close();dayPlay({day:D.day,target:D.target,balls:D.balls,wickets:D.wickets,name,hist:[],done:false})};
 const dayS=c=>{const m=daySum(c);return{...fresh(c.wickets),sc:[m.r,0],wk:[m.w,0],bl:[m.b,0],hist:[c.hist,[]],done:c.done}};
@@ -492,7 +507,7 @@ async function dayPick(ang,dist){const c=C,n=c.hist.length+1;pend=false;busy=tru
   if(e==='day'||e==='lost'||e==='bad'||e==='name'){home();daySave(null);dayCard();fail(new Error(ERR[e]?e:'lost'));dayInfo();return}
   delete c.q;daySave(c);busy=false;pend=true;box.classList.add('wait');$('mark').innerHTML='';$('result').textContent='আবার আঙুল রাখো!';$('comm').textContent=says(err);draw();return}
  if(c.hist.length>=n)return; // the same ball was already answered
- const was=daySum(c).r;delete c.q;Object.assign(c,{hist:j.hist,target:j.target,name:j.name,done:j.done});
+ const was=daySum(c).r;delete c.q;Object.assign(c,{hist:j.hist,target:j.target,name:j.name,done:j.done});topKeep(c,j.board);
  if(c!==C){const s=daySaved();if(s&&s.day===c.day&&s.hist.length<=c.hist.length&&!C)daySave({...c,open:false});if(!C)dayCard();return}
  daySave(c);S=dayS(c);busy=false;lock=Date.now()+700;box.classList.remove('shut','wait');
  const l=j.last;ORD=l.ord;face();cross(l.ang,l.dist);tell(SEG[l.i]);fx(SEG[l.i]);if(was<c.target&&S.sc[0]>=c.target)$('comm').textContent=c.done?'লক্ষ্য পার!':'লক্ষ্য পার! এখন যত পারো রান তোলো।';draw();
@@ -501,10 +516,30 @@ function dayNext(){$('dnext').textContent=!D?'':D.day===C.day&&Date.now()<D.end?
 function dayEnd(c,quiet){if(C!==c){reset();C=c}S=dayS(c);c.open=false;daySave(c);const m=daySum(c),k=c.target-m.r,won=k<=0;
  $('wcup').textContent=won?'🏆':k<=5?'😮':'🏏';$('wint').textContent=won?'চ্যালেঞ্জ জিতেছ!':k<=5?'ইশ, অল্পের জন্য!':'আজ হলো না!';
  $('winp').textContent=`${bn(m.r)}/${bn(m.w)} • লক্ষ্য ছিল ${bn(c.target)}${won?'':` • আর ${bn(k)} রান লাগত`}`;
- $('drow').textContent=dayRow(c);$('drow').setAttribute('aria-label','বল বাই বল: '+c.hist.map(i=>SEG[i].x||SEG[i].w?SEG[i].k:bn(SEG[i].r)).join(', '));dayNext();
+ $('drow').textContent=dayRow(c);$('drow').setAttribute('aria-label','বল বাই বল: '+c.hist.map(i=>SEG[i].x||SEG[i].w?SEG[i].k:bn(SEG[i].r)).join(', '));dayNext();topEnd(c);
  $('shmsg').textContent='';updShare();$('end').classList.add('day');show('end');if(!quiet&&won){snd.win();confetti(260)}}
 $('dhome').onclick=()=>home();
-function dayShare(){const m=daySum(C),won=m.r>=C.target;return `🎯 খাতা ক্রিকেট: আজকের চ্যালেঞ্জ (${dayDate(C.day)})\n${bn(C.balls)} বলে লক্ষ্য ${bn(C.target)}, করেছি ${bn(m.r)}/${bn(m.w)} ${won?'✅':'❌'}\n${dayRow(C)}\n\n${won?'তুমি পারবে?':'তুমি পারো কি না দেখো!'} দিনে একবারই সুযোগ:\n${LINK}`}
+function dayShare(){const m=daySum(C),won=m.r>=C.target;return `🎯 খাতা ক্রিকেট: আজকের চ্যালেঞ্জ (${dayDate(C.day)})\n${bn(C.balls)} বলে লক্ষ্য ${bn(C.target)}, করেছি ${bn(m.r)}/${bn(m.w)} ${won?'✅':'❌'}\n${dayRow(C)}\n${topShare(C)}\n${won?'তুমি পারবে?':'তুমি পারো কি না দেখো!'} দিনে একবারই সুযোগ:\n${LINK}`}
+
+/* ---- top 10 of the day. A finished attempt keeps the last list it saw in c.board = {top:[[name,runs,wickets]],rank,champ,at}; everybody else reads one shared, cached list ---- */
+let topSeen=null; // {day,...} for somebody who has not finished
+const topFresh=t=>!!t&&Math.abs(Date.now()-t.at)<15e3;
+function topKeep(c,t){if(t)c.board={...t,at:Date.now()}}
+function topHtml(t,champ){const row=([n,r,w],i)=>{const me=t.rank===i+1;return `<li${me?' class="me"':''}>${i<3?`<i role="img" aria-label="${bn(i+1)}">${'🥇 🥈 🥉'.split(' ')[i]}</i>`:`<i>${bn(i+1)}</i>`}<bdi>${esc(n)}</bdi>${me?'<em>তুমি</em>':''}<b>${bn(r)}/${bn(w)}</b></li>`};
+ return (t.top.length?`<ol>${t.top.map(row).join('')}</ol>`:'<p>এখনো কেউ খেলেনি, তুমিই প্রথম হও!</p>')+(t.rank>10?`<p class="own">তুমি আছো ${bn(t.rank)} নম্বরে</p>`:'')+(champ&&t.champ?`<p>গতকালের সেরা: <bdi>${esc(t.champ[0])}</bdi> ${bn(t.champ[1])}/${bn(t.champ[2])}</p>`:'')}
+// c = my own finished attempt, or nothing
+async function topLoad(day,c){if(c){const j=await call({a:'top',id:dayId(),day},DAPI);topKeep(c,j.board);const s=daySaved();if(s&&s.day===day&&s.done)daySave({...s,board:c.board});return c.board}
+ return topSeen={...await call({top:day},DAPI),day,at:Date.now()}}
+function topFill(el,t,bad,champ){el.innerHTML=(t?topHtml(t,champ):'')+(bad?'<p>নতুন তালিকা আনা গেল না। একটু পরে আবার চেষ্টা করো।</p>':t?'':'<p>একটু দাঁড়াও…</p>')}
+$('topb').onclick=async()=>{const el=$('topd').querySelector('.top'),s=daySaved();$('topd').showModal();if(Date.now()>=D.end){topFill(el);await dayInfo()}
+ const day=D.day,c=s&&s.day===day&&s.done?s:null,t=c?c.board:topSeen&&topSeen.day===day?topSeen:null;topFill(el,t,false,true);
+ if(!topFresh(t)||t.champ===undefined)try{topFill(el,await topLoad(day,c),false,true)}catch(e){topFill(el,t,true,true)}};
+$('topx').onclick=()=>$('topd').close();
+function topShow(c,bad){const t=c.board,b=$('drank');$('dtoph').textContent=D&&D.day!==c.day?`${dayDate(c.day)}: সেরা ১০`:'আজকের সেরা ১০';topFill($('dtop').querySelector('.top'),t,bad);
+ b.hidden=!t;if(t)b.textContent=t.rank?`${['🥇','🥈','🥉'][t.rank-1]||'🏅'} তুমি ${bn(t.rank)} নম্বরে, তালিকা দেখো`:'🏅 সেরা ১০ দেখো'}
+async function topEnd(c){topShow(c);if(topFresh(c.board))return;let bad=false;try{await topLoad(c.day,c)}catch(e){bad=true}if(C===c&&c.done){topShow(c,bad);updShare()}}
+$('drank').onclick=()=>{$('dtop').scrollIntoView({behavior:still()?'auto':'smooth'});$('dtop').focus({preventScroll:true})};
+const topShare=c=>c.board&&c.board.rank&&c.board.rank<=10?`🏅 সেরা ১০-এ আমি ${bn(c.board.rank)} নম্বরে!\n`:'';
 
 /* ---- boot: come back to a match left within 30 minutes ---- */
 function boot(d){known=!!load('kc-known');online();dayInfo();const s=load('kc-set');if(s)use(s);else opp();
